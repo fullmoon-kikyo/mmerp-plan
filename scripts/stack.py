@@ -28,6 +28,15 @@ def digest(path):
     return result.hexdigest()
 
 
+def git_provenance():
+    try:
+        commit = run(['git', 'rev-parse', '--verify', 'HEAD'], capture_output=True, text=True).stdout.strip() or None
+    except subprocess.CalledProcessError:
+        return {'git_commit': None, 'git_worktree_dirty': True}
+    dirty = bool(run(['git', 'status', '--porcelain', '--untracked-files=normal'], capture_output=True, text=True).stdout.strip())
+    return {'git_commit': commit, 'git_worktree_dirty': dirty}
+
+
 def private_dir(path):
     if path.is_symlink():
         raise RuntimeError('Refusing a symlink in the private stack directory')
@@ -186,6 +195,7 @@ def context_hashes(context):
 def build():
     initialize()
     source_inputs = inputs()
+    provenance = git_provenance()
     env = docker_env()
     run(['docker', 'buildx', 'version'], env=env)
     retained = retain_verified_images()
@@ -233,7 +243,7 @@ def build():
         raise RuntimeError('Staged context changed during Docker build')
     manifest = {'source_inputs': source_inputs, 'jar_sha256': digest(app / 'application.jar'),
                 'context_files': staged_files,
-                'git_commit': None, 'rollback_images': retained,
+                **provenance, 'rollback_images': retained,
                 'images': {name: json.loads(run(['docker', 'image', 'inspect', name], capture_output=True, text=True).stdout)[0]['Id']
                            for name in {service['image'] for service in services.values()}}}
     require_complete_images(manifest, services)

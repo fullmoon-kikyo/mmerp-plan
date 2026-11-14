@@ -14,6 +14,23 @@ stack = importlib.util.module_from_spec(spec); spec.loader.exec_module(stack)
 
 
 class StackImagesTest(unittest.TestCase):
+    def test_actual_git_revision_and_dirty_state_are_recorded(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            def git(*args):
+                return subprocess.run(['git', *args], cwd=root, check=True, capture_output=True, text=True).stdout.strip()
+            git('init', '-b', 'main')
+            git('config', 'user.name', 'Stage0 fixture')
+            git('config', 'user.email', 'stage0-fixture@example.invalid')
+            with patch.object(stack, 'ROOT', root):
+                self.assertEqual(stack.git_provenance(), {'git_commit': None, 'git_worktree_dirty': True})
+                (root / 'source.txt').write_text('committed fixture')
+                git('add', 'source.txt');git('commit', '-m', 'fixture baseline')
+                revision = git('rev-parse', 'HEAD')
+                self.assertEqual(stack.git_provenance(), {'git_commit': revision, 'git_worktree_dirty': False})
+                (root / 'source.txt').write_text('changed fixture')
+                self.assertEqual(stack.git_provenance(), {'git_commit': revision, 'git_worktree_dirty': True})
+
     def fixture(self, folder):
         root = Path(folder)
         for name, data in {

@@ -218,7 +218,9 @@ def export_bundle(output, project='mmerp-offline', http_port=19080, https_port=1
                 raise BundleError('Exporter or staged context changed during export')
             delivery = {'schema_version': 1, 'scope': 'stage0_local_offline_validation', 'platform': PLATFORM,
                         'project': project, 'http_port': http_port, 'https_port': https_port, 'images': images,
-                        'provenance': {'git_commit': built.get('git_commit'), 'build_manifest_sha256': digest(manifest_path),
+                        'provenance': {'git_commit': built.get('git_commit'),
+                                       'git_worktree_dirty': built.get('git_worktree_dirty', True),
+                                       'build_manifest_sha256': digest(manifest_path),
                                        'source_inputs_sha256': hashlib.sha256(json.dumps(built['source_inputs'], sort_keys=True).encode()).hexdigest(),
                                        'jar_sha256': built['jar_sha256']},
                         'files': {name: digest(pending / name) for name in sorted(PAYLOAD)}}

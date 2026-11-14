@@ -36,7 +36,7 @@ build 分别执行原有 backend/frontend 质量函数；成功后记录源码�
 
 Docker 构建上下文是 `.local/stack/context/` 下 app、gateway、postgres、valkey 四个白名单目录，只包含已验证 JAR、编译后的探针、静态产物、配置、上游许可证及补丁 Dockerfile；仓库、环境文件及 sibling secrets 不作为构建上下文。build 开始冻结源码输入，质量检查后读取已验证的输入/工具/输出记录，并在暂存和 Docker 构建前后复核。暂存 JAR 和完整前端清单须与已验证产物完全一致；暂存上下文变化同样拒绝。manifest 记录开始时的输入，采用临时文件后原子替换；失败保留旧 manifest，失败构建产生的标签不能据此视为已验证。稳定工作区后重新 build。
 
-build-manifest.json 记录完整构建输入与四服务镜像 ID，up 要求条目恰好覆盖当前 Compose 镜像，遗漏/多余条目、源码已变、镜像标签被替换均拒绝。Git 尚无首次提交，manifest 的 git_commit=null，不声称已具备发布提交追溯。
+build-manifest.json 记录完整构建输入与四服务镜像 ID，up 要求条目恰好覆盖当前 Compose 镜像，遗漏/多余条目、源码已变、镜像标签被替换均拒绝。第十轮建立源码基线后，manifest 记录真实 git_commit 与 git_worktree_dirty；无 HEAD 时明确为 null/dirty。文件哈希继续记录准确构建输入，不能仅凭提交号忽略未提交变化。
 
 build 在覆盖镜像标签前，将上次 manifest 中的四个镜像 ID 保留为 `mmerp-rollback:<服务>-<ID前缀>`，记录 rollback-images.json；旧镜像缺失时停止构建。保留标签防止覆盖原标签后旧镜像失去可用引用，不自动删除这些标签。仅保存旧 ID 不足以形成可用回退。回退仍须核对版本、数据与适用配置，启动器没有隐式清库或自动生产回滚。
 

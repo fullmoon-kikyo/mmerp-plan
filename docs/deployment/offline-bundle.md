@@ -15,7 +15,7 @@ python3 scripts/offline.py export \
 
 默认 HTTP 19080、HTTPS 19443，可在导出时指定 `--http-port`、`--https-port`；不能复用开发项目名。交付目录只包含 run.py、compose.json、nginx.conf、valkey-start.sh、frontend.LICENSE、icons-NOTICE.md、README.md、images.tar 和 bundle.json。镜像归档含 PostgreSQL、Valkey、app、gateway 四个固定引用；不导出数据库卷、源机秘密、证书、附件、Git 或 node_modules。
 
-bundle.json 保存平台、四镜像的来源 ID/运行指纹、来源 manifest/JAR/输入哈希及每个交付文件的 SHA256。导出输出另给 bundle.json 的 SHA256，接收方先与交付记录核对。当前仓库尚无首次提交，git_commit 为 null，不伪造 Git 来源。Docker 保存/导入可能改变 OCI index ID，所以目标端校验实际平台、运行配置和 RootFS 层指纹，不把索引 ID 改变误判为内容改变。
+bundle.json 保存平台、四镜像的来源 ID/运行指纹、来源 manifest/JAR/输入哈希及每个交付文件的 SHA256。导出输出另给 bundle.json 的 SHA256，接收方先与交付记录核对。第十轮已建立本地源码基线；新包记录实际 Git 提交及工作区状态，旧包的 git_commit=null 保持原始事实。Docker 保存/导入可能改变 OCI index ID，所以目标端校验实际平台、运行配置和 RootFS 层指纹，不把索引 ID 改变误判为内容改变。
 
 目录原样复制至目标机可写工作目录，保留文件名，不要求复制到源码仓库。重新导出使用新目录；不覆盖既有交付包。
 
