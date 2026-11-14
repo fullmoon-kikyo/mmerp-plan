@@ -1,0 +1,41 @@
+# Local indexes and tool state
+.codegraph/
+.codegraph-*/
+.local/
+.m2/
+.pnpm-store/
+
+# Dependencies, builds and reports
+**/node_modules/
+**/target/
+**/dist/
+**/coverage/
+**/test-results/
+**/playwright-report/
+**/.venv/
+**/__pycache__/
+*.pyc
+
+# Credentials and machine configuration
+.env
+.env.*
+!.env.example
+!*.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# Local database exports, logs and controlled business files
+*.log
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.sql.gz
+*.dump
+/backups/
+/uploads/
+/business-files/
+.DS_Store

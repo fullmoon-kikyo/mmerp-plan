@@ -1,0 +1,16 @@
+# Formal deployment inputs must be explicitly supplied; this is not a production-ready application.
+spring:
+  datasource:
+    url: ${MES_DB_URL}
+    username: ${MES_DB_USER}
+    password: ${MES_DB_PASSWORD}
+  data:
+    redis:
+      host: ${MES_VALKEY_HOST}
+      port: ${MES_VALKEY_PORT}
+      password: ${MES_VALKEY_PASSWORD}
+springdoc:
+  api-docs:
+    enabled: false
+server:
+  address: ${MES_BIND_ADDRESS}

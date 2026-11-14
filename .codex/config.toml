@@ -1,0 +1,13 @@
+# Project-scoped only; loaded by Codex for trusted projects.
+# The launcher resolves the repository root, pins the CLI version and disables telemetry.
+[mcp_servers.codegraph]
+command = "bash"
+args = ["scripts/codegraph.sh", "mcp"]
+startup_timeout_sec = 30
+tool_timeout_sec = 120
+
+[mcp_servers.codegraph.env]
+DO_NOT_TRACK = "1"
+CODEGRAPH_TELEMETRY = "0"
+CODEGRAPH_NO_UPDATE_CHECK = "1"
+CODEGRAPH_NO_DOWNLOAD = "1"

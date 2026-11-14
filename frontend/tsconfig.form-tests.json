@@ -1,0 +1,8 @@
+{
+  "extends": "@vben/tsconfig/web.json",
+  "compilerOptions": { "noEmit": true, "skipLibCheck": true },
+  "include": [
+    "packages/@core/ui-kit/form-ui/src/zod-schema.ts",
+    "packages/@core/ui-kit/form-ui/__tests__/zod-schema.test.ts"
+  ]
+}

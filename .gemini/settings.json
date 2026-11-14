@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "codegraph": {
+      "command": "bash",
+      "args": ["scripts/codegraph.sh", "mcp"],
+      "env": {
+        "DO_NOT_TRACK": "1",
+        "CODEGRAPH_TELEMETRY": "0",
+        "CODEGRAPH_NO_UPDATE_CHECK": "1",
+        "CODEGRAPH_NO_DOWNLOAD": "1"
+      }
+    }
+  }
+}

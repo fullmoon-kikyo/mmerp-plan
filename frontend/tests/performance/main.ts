@@ -1,0 +1,20 @@
+import { initPreferences } from "../../packages/preferences/src";
+import { overridesPreferences } from "../../apps/web-naive/src/preferences";
+import "../../packages/styles/src";
+import "../../packages/styles/src/naive/index.css";
+import "../../apps/web-naive/src/styles/tokens.css";
+
+await initPreferences({ namespace: "mmerp-table-performance-fixture", overrides: overridesPreferences });
+const { createApp } = await import("vue");
+const { initStores } = await import("../../packages/stores/src");
+const { setupI18n } = await import("../../apps/web-naive/src/locales");
+const { initComponentAdapter } = await import("../../apps/web-naive/src/adapter/component");
+const { initSetupVbenForm } = await import("../../apps/web-naive/src/adapter/form");
+await initComponentAdapter();
+await initSetupVbenForm();
+const { default: TableFixture } = await import("./table-fixture.vue");
+const app = createApp(TableFixture);
+await initStores(app, { namespace: "mmerp-table-performance-fixture" });
+await setupI18n(app);
+performance.mark("table-fixture-mount-start");
+app.mount("#app");

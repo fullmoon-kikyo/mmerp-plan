@@ -1,0 +1,511 @@
+{
+  "date": "2026-11-12",
+  "scope": "remaining pnpm workspace dependency findings; no exploitation assessment or approval",
+  "counts": {
+    "info": 0,
+    "low": 8,
+    "moderate": 25,
+    "high": 0,
+    "critical": 0
+  },
+  "advisories": [
+    {
+      "package": "esbuild",
+      "severity": "low",
+      "advisory": "GHSA-g7r4-m6w7-qqqr",
+      "title": "esbuild allows arbitrary file read when running the development server on Windows",
+      "vulnerable_versions": ">=0.27.3 <0.28.1",
+      "patched_versions": ">=0.28.1",
+      "findings": [
+        {
+          "version": "0.28.0",
+          "paths": [
+            ".>vite>esbuild"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "@babel/core",
+      "severity": "low",
+      "advisory": "GHSA-4x5r-pxfx-6jf8",
+      "title": "@babel/core: Arbitrary File Read via sourceMappingURL Comment",
+      "vulnerable_versions": "<=7.29.0",
+      "patched_versions": ">=7.29.6",
+      "findings": [
+        {
+          "version": "7.29.0",
+          "paths": [
+            ".>@vitejs/plugin-vue-jsx>@babel/core"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "valibot",
+      "severity": "moderate",
+      "advisory": "GHSA-5qjj-4xww-7phc",
+      "title": "Valibot: record() issue paths can make flatten() throw for inherited Object property names",
+      "vulnerable_versions": "<=1.4.1",
+      "patched_versions": ">=1.4.2",
+      "findings": [
+        {
+          "version": "1.4.0",
+          "paths": [
+            "internal__lint-configs__oxlint-config>eslint-plugin-better-tailwindcss>valibot"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "postcss",
+      "severity": "moderate",
+      "advisory": "GHSA-fxqj-rqcc-2cmp",
+      "title": "PostCSS: incomplete fix of GHSA-6g55-p6wh-862q — attacker-controlled sourceMappingURL reads arbitrary .map files when `from` is unset",
+      "vulnerable_versions": "<=8.5.22",
+      "patched_versions": ">=8.5.23",
+      "findings": [
+        {
+          "version": "8.5.18",
+          "paths": [
+            "internal__lint-configs__stylelint-config>postcss"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "postcss-selector-parser",
+      "severity": "low",
+      "advisory": "GHSA-w9m9-85wc-3x92",
+      "title": "postcss-selector-parser allows denial of service through uncontrolled AST recursion",
+      "vulnerable_versions": ">=7.1.0 <7.1.3",
+      "patched_versions": ">=7.1.3",
+      "findings": [
+        {
+          "version": "7.1.1",
+          "paths": [
+            "internal__lint-configs__eslint-config>eslint-plugin-vue>postcss-selector-parser"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "qs",
+      "severity": "moderate",
+      "advisory": "GHSA-x5fp-wj9c-mxmx",
+      "title": "qs array-limit bypass via bracket-key comma parsing",
+      "vulnerable_versions": ">=6.14.2 <=6.15.3",
+      "patched_versions": ">=6.16.0",
+      "findings": [
+        {
+          "version": "6.15.2",
+          "paths": [
+            "packages__@core__ui-kit__menu-ui>qs"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "qs",
+      "severity": "moderate",
+      "advisory": "GHSA-4mjr-xmp4-gh2g",
+      "title": "qs: Denial of Service via Attacker Controlled isBuffer",
+      "vulnerable_versions": ">=2.2.5 <6.16.0",
+      "patched_versions": ">=6.16.0",
+      "findings": [
+        {
+          "version": "6.15.2",
+          "paths": [
+            "packages__@core__ui-kit__menu-ui>qs"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "colord",
+      "severity": "moderate",
+      "advisory": "GHSA-2wm5-q62r-hmrv",
+      "title": "Colord: Slow rejection of oversized malformed color strings",
+      "vulnerable_versions": "<2.9.4",
+      "patched_versions": ">=2.9.4",
+      "findings": [
+        {
+          "version": "2.9.3",
+          "paths": [
+            "internal__lint-configs__stylelint-config>stylelint>colord"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "vitest",
+      "severity": "moderate",
+      "advisory": "GHSA-82fw-gwwq-j7x9",
+      "title": "Vitest: Path Traversal / Arbitrary File Read via @vitest/mocker Redirect Mock",
+      "vulnerable_versions": ">=2.1.0 <4.1.11",
+      "patched_versions": ">=4.1.11",
+      "findings": [
+        {
+          "version": "4.1.7",
+          "paths": [
+            ".>vitest"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "@vitest/mocker",
+      "severity": "moderate",
+      "advisory": "GHSA-82fw-gwwq-j7x9",
+      "title": "Vitest: Path Traversal / Arbitrary File Read via @vitest/mocker Redirect Mock",
+      "vulnerable_versions": ">=2.1.0 <4.1.11",
+      "patched_versions": ">=4.1.11",
+      "findings": [
+        {
+          "version": "4.1.7",
+          "paths": [
+            ".>vitest>@vitest/mocker"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "fast-uri",
+      "severity": "moderate",
+      "advisory": "GHSA-hrr3-gc8f-f4qj",
+      "title": "fast-uri vulnerable to inconsistent host case normalization via percent-encoded octets",
+      "vulnerable_versions": ">=3.0.0 <3.1.8",
+      "patched_versions": ">=3.1.8",
+      "findings": [
+        {
+          "version": "3.1.7",
+          "paths": [
+            "internal__lint-configs__commitlint-config>@commitlint/cli>@commitlint/load>@commitlint/config-validator>ajv>fast-uri"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "brace-expansion",
+      "severity": "moderate",
+      "advisory": "GHSA-q2hr-2g5m-vwhr",
+      "title": "brace-expansion: Quadratic-time expansion of the `{a},b}` rewrite causes CPU denial of service",
+      "vulnerable_versions": ">=2.0.0 <2.1.7",
+      "patched_versions": ">=2.1.7",
+      "findings": [
+        {
+          "version": "2.1.6",
+          "paths": [
+            "internal__vite-config>archiver>archiver-utils>glob>minimatch>brace-expansion"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "brace-expansion",
+      "severity": "moderate",
+      "advisory": "GHSA-q2hr-2g5m-vwhr",
+      "title": "brace-expansion: Quadratic-time expansion of the `{a},b}` rewrite causes CPU denial of service",
+      "vulnerable_versions": ">=4.0.0 <5.0.12",
+      "patched_versions": ">=5.0.12",
+      "findings": [
+        {
+          "version": "5.0.11",
+          "paths": [
+            ".>rimraf>glob>minimatch>brace-expansion"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "smol-toml",
+      "severity": "moderate",
+      "advisory": "GHSA-r4xh-jqrq-34v2",
+      "title": "smol-toml: Quadratic-time parse() from parseKey rescanning to end of document on each key line",
+      "vulnerable_versions": "<=1.8.0",
+      "patched_versions": ">=1.9.0",
+      "findings": [
+        {
+          "version": "1.7.1",
+          "paths": [
+            ".>cspell>cspell-config-lib>smol-toml"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "@vitest/mocker",
+      "severity": "moderate",
+      "advisory": "GHSA-qxg6-89mg-rqv8",
+      "title": "Vitest: Code injection via unauthenticated manual mock registration",
+      "vulnerable_versions": ">=2.1.0-beta.7 <4.1.12",
+      "patched_versions": ">=4.1.12",
+      "findings": [
+        {
+          "version": "4.1.7",
+          "paths": [
+            ".>vitest>@vitest/mocker"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "serialize-javascript",
+      "severity": "low",
+      "advisory": "GHSA-m5mm-p8h7-m29v",
+      "title": "Serialize JavaScript: Cross-site scripting (XSS) via unescaped </script at the end of a serialized function body",
+      "vulnerable_versions": "<7.1.3",
+      "patched_versions": ">=7.1.3",
+      "findings": [
+        {
+          "version": "7.0.5",
+          "paths": [
+            "internal__vite-config>nitropack>@rollup/plugin-terser>serialize-javascript"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "fast-uri",
+      "severity": "moderate",
+      "advisory": "GHSA-w74x-v6f9-j3xg",
+      "title": "fast-uri vulnerable to URI scheme spoofing via percent-encoded scheme decoding",
+      "vulnerable_versions": ">=3.0.0 <3.1.9",
+      "patched_versions": ">=3.1.9",
+      "findings": [
+        {
+          "version": "3.1.7",
+          "paths": [
+            "internal__lint-configs__commitlint-config>@commitlint/cli>@commitlint/load>@commitlint/config-validator>ajv>fast-uri"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "fast-uri",
+      "severity": "low",
+      "advisory": "GHSA-xhq7-xmqj-769h",
+      "title": "fast-uri vulnerable to improper path equivalence in relative reference normalization",
+      "vulnerable_versions": ">=3.0.0 <3.1.9",
+      "patched_versions": ">=3.1.9",
+      "findings": [
+        {
+          "version": "3.1.7",
+          "paths": [
+            "internal__lint-configs__commitlint-config>@commitlint/cli>@commitlint/load>@commitlint/config-validator>ajv>fast-uri"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "fast-uri",
+      "severity": "moderate",
+      "advisory": "GHSA-wjr9-j795-jxcr",
+      "title": "fast-uri vulnerable to host confusion via unchecked WHATWG host canonicalization",
+      "vulnerable_versions": ">=3.1.3 <3.1.9",
+      "patched_versions": ">=3.1.9",
+      "findings": [
+        {
+          "version": "3.1.7",
+          "paths": [
+            "internal__lint-configs__commitlint-config>@commitlint/cli>@commitlint/load>@commitlint/config-validator>ajv>fast-uri"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "fast-uri",
+      "severity": "low",
+      "advisory": "GHSA-333x-w4r6-6crp",
+      "title": "fast-uri vulnerable to scheme injection via an unescaped first-segment colon in suffix references",
+      "vulnerable_versions": ">=3.0.0 <3.1.9",
+      "patched_versions": ">=3.1.9",
+      "findings": [
+        {
+          "version": "3.1.7",
+          "paths": [
+            "internal__lint-configs__commitlint-config>@commitlint/cli>@commitlint/load>@commitlint/config-validator>ajv>fast-uri"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "postcss-selector-parser",
+      "severity": "moderate",
+      "advisory": "GHSA-rj75-hqrm-r3gf",
+      "title": "PostCSS: Quadratic complexity in flat selector parsing allows CPU exhaustion",
+      "vulnerable_versions": "<6.1.5",
+      "patched_versions": ">=6.1.5",
+      "findings": [
+        {
+          "version": "6.0.10",
+          "paths": [
+            "internal__tailwind-config>@tailwindcss/typography>postcss-selector-parser"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "postcss-selector-parser",
+      "severity": "moderate",
+      "advisory": "GHSA-rj75-hqrm-r3gf",
+      "title": "PostCSS: Quadratic complexity in flat selector parsing allows CPU exhaustion",
+      "vulnerable_versions": ">=7.0.0 <7.1.6",
+      "patched_versions": ">=7.1.6",
+      "findings": [
+        {
+          "version": "7.1.1",
+          "paths": [
+            "internal__lint-configs__eslint-config>eslint-plugin-vue>postcss-selector-parser"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "deepmerge",
+      "severity": "low",
+      "advisory": "GHSA-gcqx-w48m-w2h4",
+      "title": "deepmerge mergeObject() allows prototype poisoning of returned objects",
+      "vulnerable_versions": ">=4.2.0 <=4.3.1",
+      "patched_versions": "<0.0.0",
+      "findings": [
+        {
+          "version": "4.3.1",
+          "paths": [
+            "internal__vite-config>nitropack>@rollup/plugin-node-resolve>deepmerge"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "qs",
+      "severity": "moderate",
+      "advisory": "GHSA-6pq8-jhm2-2vcw",
+      "title": "qs : qs.stringify with arrayFormat 'comma' throws an uncaught TypeError on array elements carrying a non-callable own toString (DoS)",
+      "vulnerable_versions": ">=6.7.0 <=6.16.0",
+      "patched_versions": ">=6.16.1",
+      "findings": [
+        {
+          "version": "6.15.2",
+          "paths": [
+            "packages__@core__ui-kit__menu-ui>qs"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "glob",
+      "severity": "moderate",
+      "advisory": "GHSA-3g3m-2fjr-6pw4",
+      "title": "Glob: AbortSignal cancellation bypass allows post-timeout filesystem traversal",
+      "vulnerable_versions": ">=9.0.0 <=14.0.1",
+      "patched_versions": ">=14.0.2",
+      "findings": [
+        {
+          "version": "13.0.6",
+          "paths": [
+            ".>rimraf>glob"
+          ]
+        },
+        {
+          "version": "10.5.0",
+          "paths": [
+            "internal__vite-config>archiver>archiver-utils>glob"
+          ]
+        },
+        {
+          "version": "11.1.0",
+          "paths": [
+            "internal__vite-config>vite-plugin-pwa>workbox-build>glob"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "minimatch",
+      "severity": "moderate",
+      "advisory": "GHSA-g3hv-75wg-m249",
+      "title": "minimatch has potential denial of service via globparts amplification",
+      "vulnerable_versions": ">=7.0.0 <11.0.1",
+      "patched_versions": ">=11.0.1",
+      "findings": [
+        {
+          "version": "10.2.5",
+          "paths": [
+            ".>rimraf>glob>minimatch"
+          ]
+        },
+        {
+          "version": "9.0.9",
+          "paths": [
+            "internal__vite-config>archiver>archiver-utils>glob>minimatch"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "node-forge",
+      "severity": "low",
+      "advisory": "GHSA-6889-vf6x-f3g5",
+      "title": "Forge: Ed25519 signature verification accepts small-order public keys",
+      "vulnerable_versions": "<=1.4.2",
+      "patched_versions": ">=1.4.3",
+      "findings": [
+        {
+          "version": "1.4.1",
+          "paths": [
+            "internal__vite-config>nitropack>listhen>node-forge"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "node-forge",
+      "severity": "moderate",
+      "advisory": "GHSA-w4xr-hqv8-ch44",
+      "title": "Forge: TLS client crash on an unsupported ServerHello compression method",
+      "vulnerable_versions": "<=1.4.2",
+      "patched_versions": ">=1.4.3",
+      "findings": [
+        {
+          "version": "1.4.1",
+          "paths": [
+            "internal__vite-config>nitropack>listhen>node-forge"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "node-forge",
+      "severity": "moderate",
+      "advisory": "GHSA-6cv4-p8m7-4r25",
+      "title": "Forge: ReDoS in forge.http response header and cookie trimming",
+      "vulnerable_versions": ">=0.1.2 <=1.4.2",
+      "patched_versions": ">=1.4.3",
+      "findings": [
+        {
+          "version": "1.4.1",
+          "paths": [
+            "internal__vite-config>nitropack>listhen>node-forge"
+          ]
+        }
+      ]
+    },
+    {
+      "package": "node-forge",
+      "severity": "moderate",
+      "advisory": "GHSA-j8rw-jp99-435v",
+      "title": "Forge: TLS client crash on a handshake record received without a session",
+      "vulnerable_versions": "<=1.4.2",
+      "patched_versions": ">=1.4.3",
+      "findings": [
+        {
+          "version": "1.4.1",
+          "paths": [
+            "internal__vite-config>nitropack>listhen>node-forge"
+          ]
+        }
+      ]
+    }
+  ]
+}
