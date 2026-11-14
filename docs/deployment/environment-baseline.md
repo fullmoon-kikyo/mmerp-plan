@@ -84,3 +84,7 @@ TESTCONTAINERS_RYUK_CONTAINER_IMAGE=ghcr.io/testcontainers/ryuk:0.14.0@sha256:7c
 已预装 Python 3.12.3、OpenSSL 3.0.13、Docker 29.1.3、Compose 2.40.3。最终包复制至仓库外临时工作目录，仅提供 python3/docker/openssl 的 PATH；目标无需 Java、Node、Git 或 buildx，使用独立项目、卷、现场秘密与证书。导入后 HTTPS 19443、登录/新增/查询/审计及 down/up 记录/会话持久化通过；开发机 Playwright 驱动浏览器，实际页面外部来源请求 0。
 
 应用/数据网络为 internal，Nginx 另接端口发布网络；Docker 29 的内部网络本身不发布宿主端口，不能只看容器健康。宿主没有全局断网，已有底层镜像层；先移除交付引用再从包导入验证，不冒充全新主机安装。包和目标运行说明见 [离线交付](offline-bundle.md)。正式目标机 OS/架构及基础工具的离线供应仍未确认，本机结果不替代正式试运行。
+
+## 2026-11-14：源码基线与评审准备
+
+已按负责人给定地址配置本仓库 origin 为 git@github.com:fullmoon-kikyo/mmerp-plan.git，远端 main 可达且原有 MIT LICENSE 历史已保留；沿用既有同账号 GitHub 隐私邮箱，仅设置仓库局部身份。本地源码基线 `fec1729fbdd70e00cce46e2cd838c0fccd99af14`（首次 `4980d7c`），未推送；构建/候选包记录提交与工作区状态。正式内网 CI、目标服务器、NAS、RPO/RTO 仍按既定节点确认，阶段验收尚未签署。

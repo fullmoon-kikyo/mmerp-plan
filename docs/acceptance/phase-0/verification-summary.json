@@ -1,8 +1,8 @@
 {
   "date": "2026-11-14",
   "timezone": "Asia/Shanghai",
-  "scope": "第十轮 P0 指标/样例集中复核与源码基线准备；负责人尚未签署阶段通过",
-  "git_commit": null,
+  "scope": "第十轮 P0 本地工程补齐与源码基线/验收候选就绪；未推送，负责人尚未签署",
+  "git_commit": "fec1729fbdd70e00cce46e2cd838c0fccd99af14",
   "backend_tests": {
     "total": 23,
     "failures": 0,
@@ -79,7 +79,7 @@
   },
   "stage_0_accepted": false,
   "blockers": [
-    "P0 源码基线提交及负责人集中签署待完成"
+    "项目负责人集中签署 P0 验收待完成"
   ],
   "artifacts": {
     ".local/check-code.log": {
@@ -725,10 +725,43 @@
       "sha256": "9e06fc5094d0f3a83d0ca3d978d8ba00ce3eaf329f1053a4a22351ff7fc7ba93"
     },
     ".local/round10/static-delivery.json": {
-      "sha256": "7ec1706f8225a4ca4068f4d3e941271088dc22042698d2e98496225b4d44bd27"
+      "sha256": "1ebb7cce3b8216f5c72e43f0556b4ede26d72264f266f1a2310ec0da0b93e258"
     },
     ".local/round10/changed-files.json": {
-      "sha256": "260fd82cafb0c41a6025a876b2589f14aa1c47072d4af3e7dfc38aea9e85650c"
+      "sha256": "18dea98604b0f917fd911bf11e825a9a1fac9d2666ba0161a17c9f27f1668f6f"
+    },
+    ".local/round10/source-index-review.json": {
+      "sha256": "ba777d05fafd5546730f6fef74e9ba37ceffe2b07f7baba16623d9b3ed9cfaa0"
+    },
+    ".local/round10/source-baseline.json": {
+      "sha256": "6314c50a9243b65318c3ef79a69804eaa66c57a7e6c3859de46167573a4f8dd9"
+    },
+    ".local/round10/source-final.json": {
+      "sha256": "25e32ea9572f2881dc7d00ec86813181a7a74a99b12b9d7a40c1e291cabc1511"
+    },
+    ".local/round10/stack-script-tests.log": {
+      "sha256": "0429f5c542bc46c75dc5aca2b5bfddaed74bc48dc59d8736f0f020f3452b213c"
+    },
+    ".local/round10/offline-script-tests.log": {
+      "sha256": "dc3024ad2da90eb41aba6d4d1f14cb4ab72d50f5a31bf049c7c018d9074fd55d"
+    },
+    ".local/round10/stack-build-committed.log": {
+      "sha256": "c5b66f37253620a87cd49f463e4e1e9d579acd5af69aa8bb6de5c2662f57ffdf"
+    },
+    ".local/round10/stack-up-committed.log": {
+      "sha256": "88b595f23c30d54d8b956c41b560f3fbfa9381f58b0797a9d8d84f94da7c5e09"
+    },
+    ".local/round10/export-review-committed.log": {
+      "sha256": "f5e0bd7fc552c86189ca05a516d1c3314071554905dd32bcf4b96e155ce58b83"
+    },
+    ".local/round10/runtime-committed.json": {
+      "sha256": "ddef56a6b33863419f950c0d2094aa00789a301697d726a96c9c95d6bfde7d9e"
+    },
+    ".local/round10/delivery-review.json": {
+      "sha256": "33932d1c2bf3c12bcb405f8e8957cdc374baa068f04d8c481f0a8280aad45442"
+    },
+    ".local/round10/codegraph-sync.log": {
+      "sha256": "cef6b4ee66d477b67179ed66b6ed4abf929c9628a04fa54bbd65fa456391d40c"
     }
   },
   "migration_failure_and_recovery": "passed",
@@ -763,19 +796,34 @@
         "backend/src/test/java/com/factory/mes/TechnicalIntegrationTest.java",
         "docs/acceptance/phase-0/acceptance-record.md",
         "docs/acceptance/phase-0/technical-validation-checklist.md",
+        "docs/acceptance/phase-0/verification-summary.json",
         "docs/architecture/compatibility-matrix.md",
         "docs/architecture/development-plan.md",
-        "docs/deployment/codegraph-setup.md"
+        "docs/deployment/codegraph-setup.md",
+        "docs/deployment/container-stack.md",
+        "docs/deployment/environment-baseline.md",
+        "docs/deployment/offline-bundle.md",
+        "scripts/offline.py",
+        "scripts/stack.py",
+        "scripts/tests/test_stack_images.py"
       ],
       "deleted": []
     },
-    "local_markdown_links_checked": 85,
-    "backend_checks": 23,
+    "local_markdown_links_checked": 98,
+    "python_node_json_syntax": "passed",
+    "source_commit": "fec1729fbdd70e00cce46e2cd838c0fccd99af14",
+    "metadata_only_changes_since_source": true,
+    "git_history_and_license_preserved": true,
+    "backend_tests": 23,
+    "script_tests": 26,
     "frontend_43_exact_source_tool_output_reused": true,
-    "frontend_runtime_unchanged": true,
-    "migrations_api_dependencies_unchanged": true,
-    "stage_0_accepted": false,
-    "safety_scans_rerun": false
+    "migrations_api_dependencies_frontend_runtime_unchanged": true,
+    "candidate_manifest_sha256": "28ab322984ef4dabb8173733edfddd3ab716fe535eaa94eb5e36b4b9d5d8930f",
+    "archive_bytes": 382507520,
+    "candidate_git_worktree_dirty": false,
+    "candidate_started": false,
+    "security_scans_rerun": false,
+    "stage_0_accepted": false
   },
   "frontend_test_breakdown": {
     "app_node_and_cache": 13,
@@ -896,7 +944,8 @@
     "backend_component": "passed_round10_23_tests_full_clean_verify",
     "frontend_component": "reused_verified_round9_43_tests_exact_source_tool_output_hashes",
     "check_code_combined_command_rerun": false,
-    "scope": "stack build invokes applicable component functions; no skipped tests or repeated unrelated scans"
+    "scope": "stack build invokes applicable component functions; no skipped tests or repeated unrelated scans",
+    "git_provenance_and_delivery_script_tests": 26
   },
   "page_state": {
     "passed": true,
@@ -919,19 +968,19 @@
     "services": {
       "gateway": {
         "health": "healthy",
-        "image_id": "sha256:a3820dbe1d3783ef7eec7c89f91430e84a5680630eaa48af856f26bd6e8cf989"
+        "image_id": "sha256:d60eae914bb0d0554e7b8bf0c1aedf3bd0d138a5ab326be8b1d19f8e1820fa73"
       },
       "app": {
         "health": "healthy",
-        "image_id": "sha256:5cd4656041931a831031d382e0c7d93209a5e4d60ab62c3da522dc33c1e6b706"
+        "image_id": "sha256:6c13e8b50907e28a5a1e5b4f668d262ad71210cd0429a7887ed942c21aaf7c60"
       },
       "valkey": {
         "health": "healthy",
-        "image_id": "sha256:99e8ae58120362776545565c705e62e2b7139604e94be25fc589f9f8bdc98364"
+        "image_id": "sha256:99773deefca9164f6029db63051ba49c63eed0604dc07fd1b94234d2566cb067"
       },
       "postgres": {
         "health": "healthy",
-        "image_id": "sha256:ac437e558319a193bc124e6146fabf06ced6b8d37449bd97cebb3179e63e051a"
+        "image_id": "sha256:6d65c347ce6a6948f0308434ef768fa090c5eba045f001b90ac17b44a3b85ea7"
       }
     },
     "url": "https://localhost:18443",
@@ -8132,7 +8181,7 @@
     "external_network_access": false,
     "avoid_repetitive_internet_exposure_security_analysis": true,
     "agent_changed_AGENTS": true,
-    "next_engineering_slice": "C0-04 local source baseline and owner review; no phase1 before signature",
+    "next_engineering_slice": "owner review of P0 candidate; phase1 requires signed acceptance",
     "server_os_arch_ci_nas_rpo_rto": "not yet specified",
     "agents_update_authorization": "用户本次明确要求按分析修改相关文件",
     "original_user_intranet_intent_preserved": true
@@ -8175,7 +8224,7 @@
   },
   "phase_0_followups": {
     "current_engineering": [
-      "C0-04 源码基线和集中验收材料、负责人签署"
+      "负责人评审并集中签署 P0 候选；跟进角色确认"
     ],
     "before_target_trial_or_release": [
       "正式服务器 OS/CPU/资源",
@@ -8209,7 +8258,7 @@
     "security_checks_rerun": false,
     "evidence": ".local/plan-alignment-20261114/validation.json"
   },
-  "runtime_evidence_note": "第十轮后端 23 项及新池指标/实际会话过期、三分辨率截图审阅、9 条路由/调用对照和主环境浏览器实际通过；前端 43 项按同指纹复用；默认浏览器、Worker、备份及历史依赖检查未重跑。",
+  "runtime_evidence_note": "第十轮后端 23 项及新池指标/实际会话过期、三分辨率截图审阅、9 条路由/调用对照和主环境浏览器实际通过；前端 43 项按同指纹复用；默认浏览器、Worker、备份及历史依赖检查未重跑。 源码提交后构建/导出仅复用相同已验证后端/前端，候选记录实际提交与 clean 状态；再次核对主环境健康/内部池指标，未重复业务测试。",
   "offline_delivery": {
     "date": "2026-11-14",
     "passed": true,
@@ -8504,19 +8553,19 @@
       "health": {
         "gateway": {
           "health": "healthy",
-          "image_id": "sha256:a3820dbe1d3783ef7eec7c89f91430e84a5680630eaa48af856f26bd6e8cf989"
+          "image_id": "sha256:d60eae914bb0d0554e7b8bf0c1aedf3bd0d138a5ab326be8b1d19f8e1820fa73"
         },
         "app": {
           "health": "healthy",
-          "image_id": "sha256:5cd4656041931a831031d382e0c7d93209a5e4d60ab62c3da522dc33c1e6b706"
+          "image_id": "sha256:6c13e8b50907e28a5a1e5b4f668d262ad71210cd0429a7887ed942c21aaf7c60"
         },
         "valkey": {
           "health": "healthy",
-          "image_id": "sha256:99e8ae58120362776545565c705e62e2b7139604e94be25fc589f9f8bdc98364"
+          "image_id": "sha256:99773deefca9164f6029db63051ba49c63eed0604dc07fd1b94234d2566cb067"
         },
         "postgres": {
           "health": "healthy",
-          "image_id": "sha256:ac437e558319a193bc124e6146fabf06ced6b8d37449bd97cebb3179e63e051a"
+          "image_id": "sha256:6d65c347ce6a6948f0308434ef768fa090c5eba045f001b90ac17b44a3b85ea7"
         }
       },
       "pool_gauges": {
@@ -8528,7 +8577,8 @@
       },
       "internal_http_metrics": true,
       "gateway_metrics_http_status": 404,
-      "strict_tls_readyz": true
+      "strict_tls_readyz": true,
+      "source_commit": "fec1729fbdd70e00cce46e2cd838c0fccd99af14"
     },
     "visual": {
       "passed": true,
@@ -8699,11 +8749,32 @@
       "existing_license_preserved": true,
       "pushed": false
     },
-    "source_baseline_commit": null,
-    "candidate_bundle": null,
+    "source_baseline_commit": "fec1729fbdd70e00cce46e2cd838c0fccd99af14",
+    "candidate_bundle": {
+      "bundle": ".local/offline-deliveries/stage0-20261114-p0-review-r2",
+      "sha256": "28ab322984ef4dabb8173733edfddd3ab716fe535eaa94eb5e36b4b9d5d8930f",
+      "archive_bytes": 382507520,
+      "provenance": {
+        "git_commit": "fec1729fbdd70e00cce46e2cd838c0fccd99af14",
+        "git_worktree_dirty": false,
+        "build_manifest_sha256": "4222e7f6934472adaa7b214b4ee2712f5d7411023693f9719de91114f2af5533",
+        "source_inputs_sha256": "8008e34182b2f046972597744d4bd4c0a1d86d308addc6390cd5de7511511096",
+        "jar_sha256": "189c42209155119db62a7be20443492d6de063d98e758611e558886b5d716858"
+      },
+      "export_and_inventory_verified": true,
+      "new_bundle_started": false,
+      "previous_full_lifecycle_evidence": "round9-offline-delivery-2026-11-14.md",
+      "http_port": 20080,
+      "https_port": 20443
+    },
     "owner_signature": "pending",
     "stage_0_accepted": false,
     "security_checks_rerun": false,
-    "formal_ci_or_target_environment_accepted": false
+    "formal_ci_or_target_environment_accepted": false,
+    "initial_source_commit": "4980d7c67e769607b597fbbdd5ced18626fab0e4",
+    "script_tests": 26,
+    "c0_04_local_source_and_review_material_ready": true,
+    "review_material": "docs/acceptance/phase-0/p0-review-candidate.md",
+    "source_state_at_build": "clean tracked/untracked Git worktree; exact local build inputs additionally hashed"
   }
 }

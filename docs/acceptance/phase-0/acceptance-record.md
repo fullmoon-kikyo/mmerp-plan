@@ -1,7 +1,7 @@
 # 阶段 0 执行记录（待正式验收）
 
 - 初次执行：2026-11-08；最近交付复核：2026-11-14，Asia/Shanghai。
-- Git：独立 main 仓库已初始化；第十轮已确认 origin 与 GitHub 署名，保留远端 LICENSE 历史；源码基线 4980d7c 已本地提交，证据 ID 见 verification-summary.json，未推送。
+- Git：独立 main 仓库已初始化；第十轮已确认 origin 与 GitHub 署名，保留远端 LICENSE 历史；源码基线 fec1729 已本地提交（首次 4980d7c），证据 ID 见 verification-summary.json，未推送。
 - 环境：Ubuntu 24.04.4 / WSL2 / Linux x64；详细版本见环境基线与兼容性矩阵。
 - 依据：已确认的 development-plan、现行 AGENTS V1.2、V3.3（各轮历史规则版本以当时记录为准）；JUnit 6 调整依据项目负责人明确批准的 ADR-024。
 - **结论：本地技术闭环已建立，阶段 0 尚未通过，不进入一期业务开发。**

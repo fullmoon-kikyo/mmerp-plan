@@ -54,3 +54,7 @@ C0-01～03 本地工程证据齐备；C0-04 完成源码基线及评审材料后
 本地源码基线已完成：`4980d7c67e769607b597fbbdd5ced18626fab0e4`，父提交为既有远端 LICENSE 提交；后续仅更新文档证据，不改实现。基线后构建仅复用源码/工具/输出完全相同的已验证后端/前端产物，以该提交号导出候选包；没有重新执行 23/43 项测试。
 
 提交后追溯校验发现旧 stack manifest 将 git_commit 固定为 null，已改为采集真实 HEAD 与 git_worktree_dirty，并向离线包传递。临时真实 Git 仓库覆盖未提交/干净提交/修改状态，既有构建边界及离线工具回归通过；该修正另作源码提交，不改写首个基线历史。最终候选以此修正提交为构建来源，具体 ID 在 verification-summary.json 中给出。
+
+最终源码提交 `fec1729fbdd70e00cce46e2cd838c0fccd99af14`；构建时工作区干净，清单已记录实际提交。候选 bundle.json SHA256：`28ab322984ef4dabb8173733edfddd3ab716fe535eaa94eb5e36b4b9d5d8930f`，images.tar 382,507,520 字节。构建后主环境四服务健康、池指标可读、HTTPS 就绪和代理不转发 metrics 已复核。脚本回归 10+16=26 项通过；首次基线前仅做一次实际本机秘密值排除核对，未进行漏洞/许可证复扫。
+
+最终文件清单为 .local/round10/changed-files.json（相对第九轮）；文档链接/JSON/脚本语法与源产物指纹检查通过。原始 round10 证据索引由 verification-summary.json 保存，不包含本机秘密或索引数据。
