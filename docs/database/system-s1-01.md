@@ -1,5 +1,8 @@
 # S1-01 数据与事务设计
 
+> 现行范围更新（2026-11-18）：负责人取消多车间，依据 [ADR-030](../adr/ADR-030-role-only-access.md)。以下保留 V4 正式身份 的历史结构说明；其中车间授权、当前车间和范围过滤不再是当前运行规则。已执行 V1～V7 不改写，本轮使用新增 V8__role_only_access.sql。原验收只证明历史版本，现行验证见[角色访问调整](../acceptance/role-only-access.md)。
+
+
 2026-11-15 实施基线。业务依据：管理员创建本地账号、多车间切换、机加（模具）主要场景；负责人已批准 P0 通过及登录名全局唯一、不区分大小写。
 
 新增 V4：sys_user（身份、显示名、密码派生值、初始化管理员标识）、sys_workshop（可配置车间）、sys_user_workshop（授权关联）、sys_session_context（令牌摘要对应的当前车间/版本）、sys_audit（管理与切换轨迹）。全部使用 BIGINT 主键、数据库外键/唯一约束、TIMESTAMPTZ；不重写 V1～V3，不初始化真实账号或车间。
@@ -29,3 +32,9 @@
 首次管理员初始化在事务中获取 PostgreSQL advisory transaction lock，确认账号表为空后建立身份与审计；并发初始化只能成功一次。用户建立失败不会留下部分授权；会话切换失败不会留下已改变车间但无审计的半状态。
 
 V4 只增加新表，不迁移技术样例为正式业务数据。空库初始化、V3→V4 升级及旧技术事实保留由 Testcontainers 实际验证。V4 在本地验证库已执行，后续修正须新增迁移，禁止回写历史。
+
+## V8 后的正式身份用途
+
+sys_user、sys_user_role、sys_role_permission 继续承担身份和角色权限；登录/退出保留审计。sys_workshop、sys_user_workshop 和 sys_session_context 的既有行及外键保留为历史，不再由登录、业务查询或授权逻辑维护和读取。新账号无需车间关联即可工作，旧授权不转换为角色权限。
+
+sys_audit 的历史 from_workshop_id/to_workshop_id 不删除，现行 API 不再输出对应车间字段。新业务表不要求 workshop_id。角色权限目录及关联清除过时 sys:workshop:*，已有其他角色权限保持。

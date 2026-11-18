@@ -1,10 +1,10 @@
 # 模具加工车间 ERP/MES
 
-正在执行 V3.3 一期：**P0 已获负责人验收通过，S1-01 正式账号与多车间上下文、S1-02 部门/角色/系统设置已实现**。管理员可建号、创建车间和授权，用户可在获授权车间间切换并查询当前工作区。部署范围为国企内网；继续按实际变更验证业务、权限、事务及离线适配，不重复开展无关安全专项。
+正在执行 V3.3 一期：**P0 已获负责人验收通过，正式账号、部门/角色/系统设置及角色组审批核心已实现**。负责人于 2026-11-18 明确取消多车间功能；登录后按角色权限显示菜单、页面和操作，服务端同步校验访问。现行规则见 [ADR-030](docs/adr/ADR-030-role-only-access.md)，调整验证见[验收清单](docs/acceptance/role-only-access.md)。部署范围为国企内网；继续按实际变更验证业务、权限、事务及离线适配，不重复开展无关安全专项。
 
 ## 开发依据
 
-- [AGENTS.md](AGENTS.md) V1.2：核心工程规则唯一来源；后端测试已按批准的 ADR-024 调整为 JUnit 6。
+- [AGENTS.md](AGENTS.md) V1.4：核心工程规则唯一来源；后端测试已按批准的 ADR-024 调整为 JUnit 6。
 - [总体方案 V3.3](docs/architecture/overall-plan-v3.3.md)、[开发计划](docs/architecture/development-plan.md)、[Agent 协作流程](docs/architecture/agent-development-workflow.md)。
 - [UI 设计](docs/frontend/ui-design-spec.md)、[组件开发规范](docs/frontend/ui-development-standards.md)。
 - [旧 ERP 指南归档](docs/reference/legacy-erp-reuse-guide.md)：附来源、哈希、历史测试及适用边界。
@@ -22,7 +22,7 @@
 ## 已建立的技术样例
 
 - Java 25 / Spring Boot 4.0.9、MyBatis-Flex Boot 4 Starter、显式 JDBC、Flyway、PostgreSQL 18.6。
-- Sa-Token / Valkey 8.1.11 的 local/test 技术账号、服务端权限与车间范围。
+- Sa-Token / Valkey 8.1.11 的 local/test 技术账号、服务端权限与历史技术样例范围；其车间字段不代表现行正式系统授权。
 - Vben 5.7.0 web-naive、Naive UI、统一 Tokens 与 Erp 组件，真实分页/服务端排序、新增、修改、详情、审计及版本冲突；列设置、固定列和选择清零。
 - 列表查询/分页/排序/滚动恢复，最多 10 项 LRU 内存快照；返回页面重新取数，登录/登出清理；保存中与迟到响应保护。
 - OpenAPI 生成 TypeScript 契约、openapi-fetch 类型化客户端和一致性检查。
@@ -52,7 +52,7 @@ bash scripts/local.sh backend
 bash scripts/local.sh frontend
 ```
 
-前端 http://127.0.0.1:5888，后端 http://127.0.0.1:8080。技术账号 validator（写入）、reader（只读）、other-workshop（另一车间），密码位于本机 .local/runtime.env，请勿复制到日志、提示词或 Git。停止依赖使用 `bash scripts/local.sh stop`，保留数据卷。
+前端 http://127.0.0.1:5888，后端 http://127.0.0.1:8080。技术账号 validator（写入）、reader（只读）、other-workshop（历史技术范围样例），密码位于本机 .local/runtime.env，请勿复制到日志、提示词或 Git。停止依赖使用 `bash scripts/local.sh stop`，保留数据卷。
 
 更多环境说明见 [deploy/README.md](deploy/README.md)，Worker 启动见 [worker/README.md](worker/README.md)。默认仅绑定本机，正式环境/企业证书/NAS 方案尚待确认。
 
@@ -169,9 +169,9 @@ python3 scripts/verify-p0-graph.py
 
 P0 源码基线：`fec1729fbdd70e00cce46e2cd838c0fccd99af14`（首次提交 `4980d7c`），沿用 origin/main 的既有历史和 MIT LICENSE；作者使用已确认 GitHub 账号的既有隐私邮箱，仅配置本仓库。已按负责人指令推送 GitHub main（同步至 `3e514a8`）；最终元数据提交仅记录验收材料与产物追溯；其后负责人会话确认已补入验收记录。
 
-## 一期 S1-01：正式账号与多车间
+## 一期 S1-01：正式账号与角色权限
 
-负责人已确认：管理员创建本地账号；登录名全局唯一、不区分大小写；用户在授权车间间切换，主要面向机加（模具）车间。P0 本地验收已通过，业务开发已开始。
+负责人已确认：管理员创建本地账号；登录名全局唯一、不区分大小写；主要面向机加（模具）车间。现行访问按角色权限决定，已取消车间创建、授权和切换。P0 本地验收已通过，业务开发已开始。
 
 正式入口：http://127.0.0.1:5888/#/auth/system-login 。本机初始化管理员为 `local-admin`，密码从私有文件 `.local/s1-01/admin/password` 读取，不在文档或终端中输出。技术样例入口与账号继续独立保留。
 
@@ -181,17 +181,17 @@ python3 scripts/system-admin.py --username local-admin --password-file .local/s1
 bash scripts/local.sh backend
 # 另一终端
 bash scripts/local.sh frontend
-# 实际 API + UI 业务冒烟（仅本地开发库，会建立合成账号与车间）
+# 实际 API + UI 业务冒烟（仅本地开发库，会建立合成账号及角色授权）
 node frontend/tests/smoke/system-workflow.mjs
 ```
 
 使用及连接配置见 [本地账号说明](docs/deployment/system-local.md)；业务规则见 [system 领域](docs/domain/system.md)，数据库见 [S1-01 数据字典](docs/database/system-s1-01.md)，接口见 [API](docs/api/system-s1-01.md)，实际验收见 [S1-01](docs/acceptance/system-s1-01.md)。
 
-本切片实现建号、车间建立/追加授权、当前车间版本校验和操作审计，不包含角色编辑、停用/撤权、物料、库存或制造订单。正式服务器、内网 CI、NAS、RPO/RTO 仍按试运行和发布节点跟进，不再作为业务开工等待项。
+原 S1-01 的车间功能验收作为历史保留；现行系统直接登录工作台，用户和审计入口按角色权限显示，角色维护见 S1-02。账号停用/密码恢复、物料、库存和制造订单仍按后续切片交付。正式服务器、内网 CI、NAS、RPO/RTO 仍按试运行和发布节点跟进，不再作为业务开工等待项。
 
 ## S1-02：成熟系统基础模块适配
 
-按负责人要求，借鉴若依与本机 agent-project 的成熟部门、角色权限、参数管理设计，适配当前 Java/Naive 技术栈，不再重复设计基础功能。部门是组织归属，车间是独立业务数据授权。
+按负责人要求，借鉴若依与本机 agent-project 的成熟部门、角色权限、参数管理设计，适配当前 Java/Naive 技术栈，不再重复设计基础功能。部门表示组织归属，不产生隐含访问权限；现行系统不再提供车间授权。
 
 正式登录后进入“系统管理”（`/#/system/administration`）：维护部门层级、角色与操作权限、账号角色/部门归属、系统参数。内置 `app.name` 修改后实际影响正式布局名称；角色权限变更对已有会话下一请求生效，刷新权限或重新登录同步菜单。初始管理员仍为受控本机初始化，不经普通角色创建取得。
 
@@ -206,12 +206,12 @@ node frontend/tests/smoke/system-administration.mjs
 
 负责人已确认：节点引用现有角色作为审批组，业务提交时选择组内一人或多人；可自审、可转办、不可撤回，转办限启动时冻结的同组成员。定义支持顺序ANY/ALL节点和新修订，运行实例保持原定义和选人快照。
 
-入口 http://127.0.0.1:5888/#/workflow/center 。先在系统管理维护审批组及成员，授予 `wf:instance:read`、`wf:task:process`（需要转办时另授 `wf:task:transfer`），并分配相应车间；用户在工作台选择当前车间后使用审批中心。流程配置需 `wf:definition:manage`。初始管理员可配置，但不能代办未分配给自己的任务。
+入口 http://127.0.0.1:5888/#/workflow/center 。先在系统管理维护审批组及成员，授予 `wf:instance:read`、`wf:task:process`（需要转办时另授 `wf:task:transfer`）；登录后可直接使用获角色授权的审批功能。流程配置需 `wf:definition:manage`。初始管理员可配置，但不能代办未分配给自己的任务。
 
 实际业务模块使用公开选人查询和提交命令，注册同事务业务回调。当前尚无真实BOM发布模块，审批中心不提供输入任意单据ID发起的演示入口。定义和空任务页面可以实际验证，审批事务由真实PG业务测试夹具验证。
 
 ```bash
-# 本机开发库，读取私有密码文件；仅建立合成角色/车间/流程定义，不造生产业务单据
+# 本机开发库，读取私有密码文件；仅建立合成角色/流程定义，不造生产业务单据
 node frontend/tests/smoke/workflow-center.mjs
 # 明确采用合成审批API响应，验证界面重试/驳回/转办/冲突；不是后端事务验收
 node frontend/tests/smoke/workflow-actions.mjs
