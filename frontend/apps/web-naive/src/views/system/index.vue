@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { NAlert, NButton, NEmpty, NForm, NFormItem, NInput, NModal, NTabPane, NTabs } from 'naive-ui';
 import { useAccessStore, useUserStore } from '@vben/stores';
-import { getAccessCodesApi } from '#/api/core/auth';
+import { useAuthStore } from '#/store';
 import ErpPageShell from '#/components/erp/ErpPageShell.vue';
 import ErpActionToolbar from '#/components/erp/ErpActionToolbar.vue';
 import ErpDataTable from '#/components/erp/ErpDataTable.vue';
@@ -11,6 +11,7 @@ import { createSystemUser, getSystemAudit, getSystemUsers, getSystemWorkspace } 
 import type { SystemUserView, SystemWorkspace } from '#/api/system';
 import type { components } from '#/api/generated/schema';
 
+const auth = useAuthStore();
 const access = useAccessStore(), identity = useUserStore();
 const can = (code: string) => access.accessCodes.includes(code);
 const tabs = computed(() => [
@@ -44,9 +45,9 @@ async function reload() {
   if (disposed) return;
   const epoch = ++generation; loading.value = true; error.value = ''; users.value = []; audit.value = [];
   try {
-    const [current, codes] = await Promise.all([getSystemWorkspace(), getAccessCodesApi()]);
-    if (epoch !== generation) return;
-    workspace.value = current; access.setAccessCodes(codes);
+    const [current, permissions] = await Promise.all([getSystemWorkspace(), auth.refreshPermissions()]);
+    if (epoch !== generation || !permissions) return;
+    workspace.value = current;
     if (!can('sys:user:create')) { userDialog.value = false; password.value = ''; }
     if (!tabs.value.some((tab) => tab.name === active.value)) active.value = tabs.value[0]?.name ?? '';
     if (active.value === 'users' && can('sys:user:read')) {

@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { NAlert, NButton, NCheckbox, NCheckboxGroup, NForm, NFormItem, NInput, NInputNumber, NModal, NSelect, NSwitch, NTabPane, NTabs, NTag, NTreeSelect } from 'naive-ui';
 import { updatePreferences } from '@vben/preferences';
 import { useAccessStore } from '@vben/stores';
-import { getAccessCodesApi } from '#/api/core/auth';
+import { useAuthStore } from '#/store';
 import { getSystemUsers } from '#/api/system';
 import { ApiError } from '#/api/client';
 import type { SystemUserView } from '#/api/system';
@@ -15,6 +15,7 @@ import ErpDataTable from '#/components/erp/ErpDataTable.vue';
 import ErpEmptyState from '#/components/erp/ErpEmptyState.vue';
 import ErpPaginationBar from '#/components/erp/ErpPaginationBar.vue';
 
+const auth = useAuthStore();
 const access = useAccessStore();
 const can = (code: string) => access.accessCodes.includes(code);
 const tabs = computed(() => [
@@ -81,9 +82,8 @@ async function reload() {
   if (disposed) return;
   const epoch = ++generation; loading.value = true; error.value = '';
   try {
-    const codes = await getAccessCodesApi();
-    if (epoch !== generation) return;
-    access.setAccessCodes(codes);
+    const currentPermissions = await auth.refreshPermissions();
+    if (epoch !== generation || !currentPermissions) return;
     if (!tabs.value.some((tab) => tab.name === active.value)) active.value = tabs.value[0]?.name ?? '';
     if (active.value === 'departments') {
       const result = await getDepartments(); if (epoch === generation) departments.value = result;

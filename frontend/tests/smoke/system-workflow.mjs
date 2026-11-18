@@ -39,7 +39,7 @@ try {
     await page.getByRole('heading', { name: '工作台', exact: true }).waitFor();
     return (await response.json()).data.accessToken;
   }
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await browser.newPage({ ignoreHTTPSErrors: new URL(base).protocol === 'https:', viewport: { width: 1440, height: 900 } });
   await protect(page);
   report.stage = 'administrator-login';
   const token = await login(page, username, (await readFile(passwordFile, 'utf8')).trim());
@@ -72,7 +72,7 @@ try {
   report.administrator_create_without_workshop = true;
 
   report.stage = 'unassigned-role-login';
-  const worker = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+  const worker = await browser.newContext({ ignoreHTTPSErrors: new URL(base).protocol === 'https:', viewport: { width: 1366, height: 768 } });
   const tab = await worker.newPage(); await protect(tab);
   const workerToken = await login(tab, workerName.toUpperCase(), workerPassword);
   await tab.getByRole('heading', { name: '登录成功', exact: true }).waitFor();
@@ -80,6 +80,13 @@ try {
   const workspace = await tab.request.get(new URL('api/system/workspace', base).href, { headers: { Authorization: `Bearer ${workerToken}` } });
   assert.equal(workspace.status(), 200); assert.equal((await workspace.json()).data.username, workerName);
   report.login_immediately_usable_without_workshop = true;
+  await tab.evaluate(() => { location.hash = '/system/administration'; });
+  await tab.waitForURL('**#/system/administration');
+  await tab.waitForFunction(() => !document.querySelector('.system-identity'));
+  assert.equal(await tab.getByRole('heading', { name: '系统管理', exact: true }).count(), 0);
+  await tab.goto(new URL('#/system/workspace', base).href);
+  await tab.getByRole('heading', { name: '登录成功', exact: true }).waitFor();
+  report.plain_login_cannot_open_management_route = true;
 
   report.stage = 'role-controlled-read-only-accounts';
   const role = await adminApi('POST', 'api/system/roles', { roleKey: `accounts-reader-${stamp}`, name: `账号只读-${stamp}`, enabled: true, expectedVersion: 0, permissions: ['sys:user:read'] });
@@ -89,6 +96,7 @@ try {
   await tab.getByPlaceholder('查询账号').fill(workerName);
   await tab.getByRole('button', { name: '查询', exact: true }).click();
   await tab.locator('.vxe-body--row').filter({ hasText: workerName }).waitFor();
+  await tab.getByRole('menuitem', { name: '系统管理', exact: true }).waitFor();
   assert.equal(await tab.getByRole('button', { name: '创建账号', exact: true }).count(), 0);
   assert.equal(await tab.locator('.n-tabs-tab').filter({ hasText: /^操作记录$/ }).count(), 0);
   const denied = await tab.request.get(new URL('api/system/audit', base).href, { headers: { Authorization: `Bearer ${workerToken}` } });
@@ -103,7 +111,14 @@ try {
   await tab.getByRole('button', { name: '刷新权限与数据', exact: true }).click();
   await tab.getByRole('heading', { name: '登录成功', exact: true }).waitFor();
   assert.equal(await tab.locator('.n-tabs-tab').count(), 0);
-  report.role_revocation_hides_contents_after_refresh = true;
+  assert.equal(await tab.getByRole('menuitem', { name: '系统管理', exact: true }).count(), 0);
+  await tab.evaluate(() => { location.hash = '/system/administration'; });
+  await tab.waitForURL('**#/system/administration');
+  await tab.waitForFunction(() => !document.querySelector('.system-identity'));
+  assert.equal(await tab.getByRole('heading', { name: '系统管理', exact: true }).count(), 0);
+  assert.equal(await tab.getByRole('button', { name: '分配角色', exact: true }).count(), 0);
+  report.role_revocation_hides_contents_and_menu_after_refresh = true;
+  report.revoked_route_cannot_display_management = true;
 
   report.stage = 'audit';
   await page.locator('.n-tabs-tab').filter({ hasText: /^操作记录$/ }).click();

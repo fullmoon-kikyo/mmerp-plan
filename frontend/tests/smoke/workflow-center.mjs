@@ -36,7 +36,7 @@ try {
     await page.getByRole('heading', { name: '工作台', exact: true }).waitFor();
     return token;
   }
-  const administrator = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const administrator = await browser.newPage({ ignoreHTTPSErrors: new URL(base).protocol === 'https:', viewport: { width: 1440, height: 900 } });
   await protect(administrator);
   report.stage = 'administrator-login';
   const token = await login(administrator, adminName, (await readFile(passwordFile, 'utf8')).trim());
@@ -101,7 +101,7 @@ try {
   }
   report.empty_workflow_pages_without_fake_business = true;
   report.stage = 'approver-visibility';
-  const readerContext = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+  const readerContext = await browser.newContext({ ignoreHTTPSErrors: new URL(base).protocol === 'https:', viewport: { width: 1366, height: 768 } });
   const reader = await readerContext.newPage(); await protect(reader);
   await login(reader, workerName, workerPassword);
   await reader.goto(new URL('#/workflow/center', base).href);

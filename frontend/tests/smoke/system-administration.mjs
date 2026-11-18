@@ -38,7 +38,7 @@ async function save() { await form().getByRole('button', { name: '保存', exact
 try {
   assert(['localhost', '127.0.0.1'].includes(new URL(base).hostname));
   browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const context = await browser.newContext({ ignoreHTTPSErrors: new URL(base).protocol === 'https:', viewport: { width: 1440, height: 900 } });
   administrator = await context.newPage(); await protect(administrator);
   report.stage = 'administrator-login';
   adminToken = await login(administrator, adminName, (await readFile(passwordFile, 'utf8')).trim());
@@ -105,7 +105,7 @@ try {
   await administrator.getByText(updatedName, { exact: true }).first().waitFor();
   report.system_name_consumed_after_reload = true;
   report.stage = 'delegated-reader';
-  const readerContext = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+  const readerContext = await browser.newContext({ ignoreHTTPSErrors: new URL(base).protocol === 'https:', viewport: { width: 1366, height: 768 } });
   const reader = await readerContext.newPage(); await protect(reader);
   const readerToken = await login(reader, workerName, workerPassword);
   await reader.goto(new URL('#/system/administration', base).href);

@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { NAlert, NButton, NDescriptions, NDescriptionsItem, NDrawer, NDrawerContent, NForm, NFormItem, NInput, NModal, NSelect, NSwitch, NTabPane, NTabs, NTimeline, NTimelineItem } from 'naive-ui';
 import { useAccessStore } from '@vben/stores';
 import { ApiError } from '#/api/client';
-import { getAccessCodesApi } from '#/api/core/auth';
+import { useAuthStore } from '#/store';
 import { actOnWorkflowTask, getWorkflowDefinitions, getWorkflowDetail, getWorkflowGroups, getWorkflowInstances, getWorkflowTasks, saveWorkflowDefinition } from '#/api/workflow';
 import type { WorkflowDefinition, WorkflowDetail, WorkflowGroup, WorkflowInstance, WorkflowTask } from '#/api/workflow';
 import ErpPageShell from '#/components/erp/ErpPageShell.vue';
@@ -13,6 +13,7 @@ import ErpPaginationBar from '#/components/erp/ErpPaginationBar.vue';
 import ErpEmptyState from '#/components/erp/ErpEmptyState.vue';
 import ErpStatusTag from '#/components/erp/ErpStatusTag.vue';
 
+const auth = useAuthStore();
 const access = useAccessStore();
 const can = (code: string) => access.accessCodes.includes(code);
 const canReadInstances = computed(() => can('wf:instance:read') || can('wf:task:process'));
@@ -61,12 +62,13 @@ async function reload() {
   if (disposed) return;
   const epoch = ++generation; loading.value = true; error.value = '';
   try {
-    const codes = await getAccessCodesApi();
-    if (epoch !== generation) return;
-    if (access.accessCodes.join('|') !== codes.join('|')) {
+    const previousCodes = [...access.accessCodes];
+    const permissions = await auth.refreshPermissions();
+    if (epoch !== generation || !permissions) return;
+    const codes = permissions.codes;
+    if (previousCodes.join('|') !== codes.join('|')) {
       invalidateDetails(); definitionOpen.value = false; definitions.value = []; tasks.value = []; instances.value = []; page.value = 1;
     }
-    access.setAccessCodes(codes);
     if (!tabs.value.some((tab) => tab.name === active.value)) active.value = tabs.value[0]?.name ?? '';
     if (!tabs.value.length) { definitions.value = []; tasks.value = []; instances.value = []; total.value = 0; return; }
     if (active.value === 'definitions') {

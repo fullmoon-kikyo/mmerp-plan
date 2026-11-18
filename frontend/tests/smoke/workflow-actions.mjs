@@ -11,7 +11,7 @@ let browser;
 try {
   assert(['localhost', '127.0.0.1'].includes(new URL(base).hostname));
   browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await browser.newPage({ ignoreHTTPSErrors: new URL(base).protocol === 'https:', viewport: { width: 1440, height: 900 } });
   let external = 0, errors = 0;
   page.on('pageerror', () => errors++);
   await page.route('**/*', (route) => {
