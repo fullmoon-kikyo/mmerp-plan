@@ -1,0 +1,328 @@
+{
+  "date": "2026-11-15",
+  "scope": "S1-03 lightweight role-group workflow core and center; not real BOM/order publication",
+  "confirmed_rules": [
+    "节点绑定预设角色组，业务提交时选组内一人或多人",
+    "允许自审但须实际分配",
+    "允许转办，限启动时冻结的同组成员",
+    "不允许撤回",
+    "节点ANY/ALL可配置，驳回结束本实例"
+  ],
+  "backend": {
+    "status": "passed",
+    "command": "bash scripts/stack.sh build -> bash scripts/check.sh backend",
+    "tests": 50,
+    "suites": [
+      {
+        "name": "com.factory.mes.SystemPasswordTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.factory.mes.CredentialRedactionTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.factory.mes.ArchitectureTest",
+        "tests": "5",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.factory.mes.TechnicalIntegrationTest",
+        "tests": "42",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      }
+    ],
+    "log": ".local/s1-03/stack-build-complete.log",
+    "workflow_tests": 11
+  },
+  "frontend": {
+    "status": "passed",
+    "command": "bash scripts/stack.sh build -> bash scripts/check.sh frontend",
+    "tests": 47,
+    "unit": 17,
+    "form": 20,
+    "dom": 10,
+    "checks": [
+      "application/form typecheck",
+      "OpenAPI generated consistency",
+      "production build"
+    ],
+    "actual_execution_log": ".local/s1-03/stack-build-release.log",
+    "final_build": "reused unchanged verified frontend source/tool/output fingerprints after only backend test addition"
+  },
+  "workflow_center_browser": {
+    "command": "MMERP_SYSTEM_URL=http://127.0.0.1:5892/ MMERP_SYSTEM_OUTPUT=.local/s1-03/browser-release node frontend/tests/smoke/workflow-center.mjs",
+    "uses": "actual production static frontend and actual Spring/PG/Valkey APIs",
+    "result": {
+      "passed": true,
+      "stage": "complete",
+      "real_role_reference_and_definition_revision": true,
+      "empty_workflow_pages_without_fake_business": true,
+      "approver_task_access_without_definition_management": true,
+      "desktop_layouts": [
+        {
+          "width": 1920,
+          "height": 1080,
+          "document_width": 1920,
+          "footer_top": 1006,
+          "footer_bottom": 1067,
+          "table_bottom": 998.390625
+        },
+        {
+          "width": 1440,
+          "height": 900,
+          "document_width": 1440,
+          "footer_top": 826,
+          "footer_bottom": 887,
+          "table_bottom": 818.390625
+        },
+        {
+          "width": 1366,
+          "height": 768,
+          "document_width": 1366,
+          "footer_top": 694,
+          "footer_bottom": 755,
+          "table_bottom": 686.390625
+        }
+      ],
+      "external_requests": 0,
+      "page_errors": 0,
+      "no_business_instance_created": true,
+      "task_actions_not_exercised_in_browser": true
+    },
+    "log": ".local/s1-03/workflow-center-release.log"
+  },
+  "action_ui_browser": {
+    "command": "MMERP_SYSTEM_URL=http://127.0.0.1:5892/ MMERP_SYSTEM_OUTPUT=.local/s1-03/action-ui-release node frontend/tests/smoke/workflow-actions.mjs",
+    "uses": "actual production UI with explicit synthetic workflow API responses; no server-side business instance",
+    "result": {
+      "passed": true,
+      "stage": "complete",
+      "synthetic_workflow_api": true,
+      "backend_transaction_test": false,
+      "retry_preserves_opinion_and_idempotency_key": true,
+      "transfer_uses_frozen_member_id": true,
+      "conflict_requires_refresh_without_replay": true,
+      "external_requests": 0,
+      "page_errors": 0,
+      "reject_requires_comment_before_network": true
+    },
+    "log": ".local/s1-03/workflow-actions-release.log"
+  },
+  "p0_regression": {
+    "initial_command": "bash scripts/check.sh e2e",
+    "initial_returncode": 1,
+    "initial_pass": 23,
+    "initial_fail": 1,
+    "initial_log": ".local/s1-03/e2e.log",
+    "failure": "table-contract reload exact-text visibility timed out at unchanged 5s; screenshot subsequently showed expected data",
+    "targeted_original_case": {
+      "command": [
+        "pnpm",
+        "exec",
+        "playwright",
+        "test",
+        "tests/e2e/table-contract.spec.ts",
+        "-g",
+        "selection and action columns stay fixed"
+      ],
+      "returncode": 0,
+      "log": ".local/s1-03/e2e-targeted.log"
+    },
+    "registered_default_cases_covered": 24,
+    "single_all_green_default_run": false,
+    "test_thresholds_or_source_modified": false,
+    "table": {
+      "command": [
+        "bash",
+        "scripts/check.sh",
+        "table"
+      ],
+      "returncode": 0,
+      "log": ".local/s1-03/table.log"
+    },
+    "table_pass": 3
+  },
+  "database": {
+    "new_migrations": [
+      "V6__lightweight_workflow.sql",
+      "V7__workflow_operation_audit.sql"
+    ],
+    "historical_v1_v5_unchanged": true,
+    "empty_database": "passed",
+    "upgrade_from_v3": "passed and technical row preserved",
+    "approval_record_update_delete": "database trigger rejected",
+    "test_fixture": "test source only; production JAR excludes ApprovalFixtureConfiguration/hidden start endpoint"
+  },
+  "codegraph": {
+    "status": "passed",
+    "workflow_routes": 9,
+    "technical_routes": 9,
+    "scope": "CLI main-source routes/OpenAPI/direct Controller call only; hidden test start route excluded, no repeat MCP/dynamic SQL verification"
+  },
+  "build": {
+    "status": "passed",
+    "command": "bash scripts/stack.sh build",
+    "source_tool_artifact_receipts_match": true,
+    "manifest_sha256": "e34fc4c2e24d5405ca17bce5eda9bfa252d3d43afbd45cc7c842b37a50679653",
+    "openapi_sha256": "af9931e911c57595382827ab84a1be17b34ba708c548a973944a4b317bb5909f",
+    "git_commit_at_build": "3e514a8303ea8f9766124e0937dc30365399701c",
+    "git_worktree_dirty_at_build": true,
+    "note": "Existing S1-01/02 plus new S1-03 work remain uncommitted; HEAD alone is not this source identity"
+  },
+  "agent_work": {
+    "workflow_ui": "isolated worktree candidate UI/API/smoke; initial typecheck exposed schema collision, then usage limit interrupted agent",
+    "workflow_review": "isolated read-only invariants and group/transfer risks; final line-by-line review interrupted by usage limit",
+    "root": "implemented core, fixed contract, integrated UI, added action UI tests and operation audit, performed final code review and all recorded checks"
+  },
+  "earlier_failures_retained": [
+    "workflow-targeted-initial.log: duplicate test fixture endpoint registration; fixed then 8 passed",
+    "OpenAPI Detail collision found by UI typecheck; explicit WorkflowDetail and independent schema regression test",
+    "workflow-actions-initial.log: exact 409 message locator included inline refresh button; alert-scoped selector fixed and production UI test passed"
+  ],
+  "dependency_license": {
+    "status": "not_rerun",
+    "reason": "No dependency/lockfile/base-image changes or upstream code import; AGENTS change-scope rule",
+    "historical_record": "docs/security/dependency-review.md",
+    "historical_findings_not_closed": true
+  },
+  "ports": {
+    "temporary_preview_5892": "stopped after validation",
+    "ephemeral_table_5897": "managed and stopped by Playwright",
+    "daily_development": [
+      5888,
+      8080,
+      15432,
+      16379
+    ],
+    "unrelated_services": "unchanged"
+  },
+  "not_implemented": [
+    "real BOM/routing/processing/order callbacks",
+    "business submit screen with real document data",
+    "withdrawal/cancel/instance-delete endpoints (intentionally prohibited)",
+    "BPMN designer",
+    "due-date reminders",
+    "production deployment"
+  ],
+  "next": "Material golden sample; real approval publication integrated in BOM stage",
+  "file_changes": {
+    "added": [
+      "backend/src/main/java/com/factory/mes/system/SystemAdministratorInitializer.java",
+      "backend/src/main/java/com/factory/mes/system/SystemCommandService.java",
+      "backend/src/main/java/com/factory/mes/system/SystemConfiguration.java",
+      "backend/src/main/java/com/factory/mes/system/SystemQueryService.java",
+      "backend/src/main/java/com/factory/mes/system/SystemRoleReferenceQuery.java",
+      "backend/src/main/java/com/factory/mes/system/application/AdministrationService.java",
+      "backend/src/main/java/com/factory/mes/system/application/SystemPermissions.java",
+      "backend/src/main/java/com/factory/mes/system/application/SystemService.java",
+      "backend/src/main/java/com/factory/mes/system/controller/AdministrationController.java",
+      "backend/src/main/java/com/factory/mes/system/controller/SystemController.java",
+      "backend/src/main/java/com/factory/mes/system/domain/PasswordHash.java",
+      "backend/src/main/java/com/factory/mes/system/dto/AdministrationDtos.java",
+      "backend/src/main/java/com/factory/mes/system/dto/SystemDtos.java",
+      "backend/src/main/java/com/factory/mes/system/infrastructure/AdministrationRepository.java",
+      "backend/src/main/java/com/factory/mes/system/infrastructure/SystemRepository.java",
+      "backend/src/main/java/com/factory/mes/workflow/WorkflowCommandService.java",
+      "backend/src/main/java/com/factory/mes/workflow/WorkflowQueryService.java",
+      "backend/src/main/java/com/factory/mes/workflow/application/WorkflowService.java",
+      "backend/src/main/java/com/factory/mes/workflow/contract/ApprovalCallbackHandler.java",
+      "backend/src/main/java/com/factory/mes/workflow/contract/WfInstance.java",
+      "backend/src/main/java/com/factory/mes/workflow/controller/WorkflowController.java",
+      "backend/src/main/java/com/factory/mes/workflow/dto/WorkflowDtos.java",
+      "backend/src/main/java/com/factory/mes/workflow/infrastructure/WorkflowRepository.java",
+      "backend/src/main/java/com/factory/mes/workflow/infrastructure/WorkflowRoleReferences.java",
+      "backend/src/main/resources/db/migration/V4__system_identity_and_workshop_context.sql",
+      "backend/src/main/resources/db/migration/V5__system_administration.sql",
+      "backend/src/main/resources/db/migration/V6__lightweight_workflow.sql",
+      "backend/src/main/resources/db/migration/V7__workflow_operation_audit.sql",
+      "backend/src/test/java/architecturefixture/boundary/system/infrastructure/InternalUserRepository.java",
+      "backend/src/test/java/architecturefixture/boundary/system/query/UserQueryService.java",
+      "backend/src/test/java/architecturefixture/boundary/workflow/AllowedWorkflowCaller.java",
+      "backend/src/test/java/architecturefixture/boundary/workflow/ForbiddenWorkflowCaller.java",
+      "backend/src/test/java/com/factory/mes/ApprovalFixtureConfiguration.java",
+      "backend/src/test/java/com/factory/mes/SystemPasswordTest.java",
+      "docs/acceptance/system-s1-01-results.json",
+      "docs/acceptance/system-s1-01.md",
+      "docs/acceptance/system-s1-02-results.json",
+      "docs/acceptance/system-s1-02.md",
+      "docs/acceptance/workflow-s1-03-results.json",
+      "docs/acceptance/workflow-s1-03.md",
+      "docs/adr/ADR-028-system-foundation-reuse.md",
+      "docs/adr/ADR-029-role-group-workflow.md",
+      "docs/api/system-s1-01.md",
+      "docs/api/system-s1-02.md",
+      "docs/api/workflow-s1-03.md",
+      "docs/database/system-s1-01.md",
+      "docs/database/system-s1-02.md",
+      "docs/database/workflow-s1-03.md",
+      "docs/deployment/system-local.md",
+      "docs/domain/system-administration.md",
+      "docs/domain/system.md",
+      "docs/domain/workflow.md",
+      "docs/reference/legacy-system-foundation-review.md",
+      "docs/reference/system-foundation-reuse.md",
+      "frontend/apps/web-naive/src/api/system-administration.ts",
+      "frontend/apps/web-naive/src/api/system.ts",
+      "frontend/apps/web-naive/src/api/workflow.ts",
+      "frontend/apps/web-naive/src/router/routes/modules/system-administration.ts",
+      "frontend/apps/web-naive/src/router/routes/modules/system.ts",
+      "frontend/apps/web-naive/src/router/routes/modules/workflow.ts",
+      "frontend/apps/web-naive/src/utils/auth-mode.spec.ts",
+      "frontend/apps/web-naive/src/utils/auth-mode.ts",
+      "frontend/apps/web-naive/src/views/system/administration.vue",
+      "frontend/apps/web-naive/src/views/system/index.vue",
+      "frontend/apps/web-naive/src/views/workflow/index.vue",
+      "frontend/tests/smoke/system-administration.mjs",
+      "frontend/tests/smoke/system-workflow.mjs",
+      "frontend/tests/smoke/workflow-actions.mjs",
+      "frontend/tests/smoke/workflow-center.mjs",
+      "scripts/system-admin.py"
+    ],
+    "modified": [
+      "AGENTS.md",
+      "README.md",
+      "backend/src/main/java/com/factory/mes/MesApplication.java",
+      "backend/src/main/java/com/factory/mes/platform/web/ApiExceptionHandler.java",
+      "backend/src/main/java/com/factory/mes/technical/TechnicalSecurityConfiguration.java",
+      "backend/src/test/java/com/factory/mes/ArchitectureTest.java",
+      "backend/src/test/java/com/factory/mes/TechnicalIntegrationTest.java",
+      "docs/acceptance/phase-0/acceptance-record.md",
+      "docs/acceptance/phase-0/p0-review-candidate.md",
+      "docs/acceptance/phase-0/technical-validation-checklist.md",
+      "docs/acceptance/phase-0/verification-summary.json",
+      "docs/api/openapi.json",
+      "docs/architecture/development-plan.md",
+      "docs/deployment/environment-baseline.md",
+      "frontend/apps/web-naive/src/api/core/auth.ts",
+      "frontend/apps/web-naive/src/api/core/user.ts",
+      "frontend/apps/web-naive/src/api/generated/schema.ts",
+      "frontend/apps/web-naive/src/layouts/basic.vue",
+      "frontend/apps/web-naive/src/router/guard.ts",
+      "frontend/apps/web-naive/src/router/routes/core.ts",
+      "frontend/apps/web-naive/src/router/routes/modules/technical.ts",
+      "frontend/apps/web-naive/src/store/auth.ts",
+      "frontend/apps/web-naive/src/views/_core/authentication/login.vue",
+      "scripts/verify-p0-graph.py"
+    ],
+    "deleted": []
+  },
+  "file_list_note": "Full current worktree includes preserved uncommitted S1-01 and S1-02",
+  "documentation_checks": {
+    "changed_json": "valid",
+    "relative_links": 120,
+    "broken_links": 0,
+    "git_diff_check": "passed",
+    "smoke_node_syntax": "passed"
+  }
+}

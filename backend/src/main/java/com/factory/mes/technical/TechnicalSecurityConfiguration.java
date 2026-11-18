@@ -14,7 +14,7 @@ public class TechnicalSecurityConfiguration implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(new SaInterceptor(handler -> StpUtil.checkLogin()))
-                .addPathPatterns("/api/**").excludePathPatterns("/api/auth/login");
+                .addPathPatterns("/api/**").excludePathPatterns("/api/auth/login","/api/system/**","/api/workflow/**");
     }
     @Bean
     StpInterface permissions() {

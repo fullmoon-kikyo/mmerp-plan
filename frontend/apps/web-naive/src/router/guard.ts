@@ -7,6 +7,7 @@ import { startProgress, stopProgress } from '@vben/utils';
 
 import { accessRoutes, coreRouteNames } from '#/router/routes';
 import { useAuthStore } from '#/store';
+import { getAuthMode } from '#/utils/auth-mode';
 
 import { generateAccess } from './access';
 
@@ -72,7 +73,7 @@ function setupAccessGuard(router: Router) {
       // 没有访问权限，跳转登录页面
       if (to.fullPath !== LOGIN_PATH) {
         return {
-          path: LOGIN_PATH,
+          path: to.path.startsWith('/system/') || getAuthMode() === 'system' ? '/auth/system-login' : LOGIN_PATH,
           // 如不需要，直接删除 query
           query:
             to.fullPath === preferences.app.defaultHomePath

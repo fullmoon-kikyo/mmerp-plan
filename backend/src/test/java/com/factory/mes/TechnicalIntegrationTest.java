@@ -32,6 +32,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import static org.assertj.core.api.Assertions.*;
 
 @Testcontainers
+@org.springframework.context.annotation.Import(ApprovalFixtureConfiguration.class)
 @ActiveProfiles("test")
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={"debug=false","logging.level.org.springframework=INFO"})
 class TechnicalIntegrationTest {
@@ -55,6 +56,368 @@ class TechnicalIntegrationTest {
     com.zaxxer.hikari.HikariDataSource physicalDataSource;
     @Autowired io.micrometer.core.instrument.MeterRegistry metrics;
     @Value("${local.server.port}") int port;
+    @Autowired com.factory.mes.system.application.SystemService system;
+
+    private String systemLogin(String name) throws Exception {
+        var response=request("POST","/api/system/auth/login",Map.of("username",name,"password","S1-01-test-only-password"),null);
+        assertThat(response.statusCode()).isEqualTo(200);
+        return json.readTree(response.body()).path("data").path("accessToken").asString();
+    }
+    private String systemAdmin() throws Exception {
+        if(jdbc.queryForObject("SELECT count(*) FROM sys_user",Long.class)==0) system.initializeAdministrator("SystemAdmin","S1-01-test-only-password");
+        return systemLogin("systemadmin");
+    }
+    private String newWorkshop(String token) throws Exception {
+        var response=request("POST","/api/system/workshops",Map.of("name","机加-"+java.util.UUID.randomUUID()),token);
+        assertThat(response.statusCode()).isEqualTo(200);return json.readTree(response.body()).path("data").path("id").asString();
+    }
+    private String newSystemUser(String token,java.util.List<String> workshops) throws Exception {
+        String name="User"+java.util.UUID.randomUUID().toString().replace("-","");
+        var response=request("POST","/api/system/users",Map.of("username",name,"displayName","模具人员","password","S1-01-test-only-password","workshopIds",workshops),token);
+        assertThat(response.statusCode()).isEqualTo(200);return name;
+    }
+    private HttpResponse<String> scopedWorkspace(String token,int version) throws Exception {
+        return HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/api/system/workspace?workshopId=999999"))
+                .header("Authorization","Bearer "+token).header("X-Workshop-Context-Version",Integer.toString(version)).GET().build(),HttpResponse.BodyHandlers.ofString());
+    }
+    @Test void systemAccountsAreCaseInsensitiveAndSeparateFromTechnicalSessions() throws Exception {
+        String admin=systemAdmin(),name=newSystemUser(admin,java.util.List.of());
+        var duplicate=request("POST","/api/system/users",Map.of("username",name.toLowerCase(java.util.Locale.ROOT),"displayName","重复","password","S1-01-test-only-password","workshopIds",java.util.List.of()),admin);
+        assertThat(duplicate.statusCode()).isEqualTo(409);
+        assertThat(jdbc.queryForObject("SELECT password_hash FROM sys_user WHERE username_key=?",String.class,name.toLowerCase(java.util.Locale.ROOT)))
+                .startsWith("pbkdf2-sha256$").doesNotContain("S1-01-test-only-password");
+        String token=systemLogin(name.toUpperCase(java.util.Locale.ROOT));
+        assertThat(request("GET","/api/system/users",null,token).statusCode()).isEqualTo(403);
+        assertThat(request("GET","/api/system/context",null,login("validator")).statusCode()).isEqualTo(401);
+        assertThat(request("GET","/api/technical/records",null,token).statusCode()).isEqualTo(401);
+        assertThatThrownBy(()->system.initializeAdministrator("another","S1-01-test-only-password")).isInstanceOf(BusinessException.class);
+    }
+    @Test void systemWorkshopContextRejectsUnauthorizedAndStaleTabs() throws Exception {
+        String admin=systemAdmin(),one=newWorkshop(admin),two=newWorkshop(admin),other=newWorkshop(admin);
+        String name=newSystemUser(admin,java.util.List.of(one,two)),token=systemLogin(name);
+        assertThat(scopedWorkspace(token,0).statusCode()).isEqualTo(409);
+        assertThat(request("POST","/api/system/context/switch",Map.of("workshopId",one),token).statusCode()).isEqualTo(400);
+        assertThat(request("POST","/api/system/context/switch",Map.of("workshopId",one,"expectedVersion",-1),token).statusCode()).isEqualTo(400);
+        assertThat(request("POST","/api/system/context/switch",Map.of("workshopId",one,"expectedVersion",0),token).statusCode()).isEqualTo(200);
+        assertThat(request("POST","/api/system/context/switch",Map.of("workshopId",other,"expectedVersion",1),token).statusCode()).isEqualTo(403);
+        assertThat(request("POST","/api/system/context/switch",Map.of("workshopId",two,"expectedVersion",0),token).statusCode()).isEqualTo(409);
+        assertThat(request("POST","/api/system/context/switch",Map.of("workshopId",two,"expectedVersion",1),token).statusCode()).isEqualTo(200);
+        assertThat(scopedWorkspace(token,1).statusCode()).isEqualTo(409);
+        assertThat(json.readTree(scopedWorkspace(token,2).body()).path("data").path("workshopId").asString()).isEqualTo(two);
+        String another=systemLogin(name);assertThat(another).isNotEqualTo(token);
+        assertThat(scopedWorkspace(another,0).statusCode()).isEqualTo(409);
+        assertThat(request("POST","/api/system/auth/logout",null,another).statusCode()).isEqualTo(200);
+        assertThat(request("GET","/api/system/context",null,another).statusCode()).isEqualTo(401);
+        assertThat(scopedWorkspace(token,2).statusCode()).isEqualTo(200);
+    }
+    @Test void systemConcurrentAccountCreationUsesDatabaseCaseInsensitiveUniqueness() throws Exception {
+        String admin=systemAdmin(),name="Race"+java.util.UUID.randomUUID().toString().replace("-","");
+        var ready=new java.util.concurrent.CountDownLatch(2);
+        var start=new java.util.concurrent.CountDownLatch(1);
+        try(var executor=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var futures=new java.util.ArrayList<java.util.concurrent.Future<Integer>>();
+            for(String variant:java.util.List.of(name.toUpperCase(java.util.Locale.ROOT),name.toLowerCase(java.util.Locale.ROOT))) {
+                futures.add(executor.submit(()->{
+                    ready.countDown();
+                    if(!start.await(5,java.util.concurrent.TimeUnit.SECONDS))throw new IllegalStateException("fixture start timed out");
+                    return request("POST","/api/system/users",Map.of("username",variant,"displayName","并发夹具","password","S1-01-test-only-password","workshopIds",java.util.List.of()),admin).statusCode();
+                }));
+            }
+            assertThat(ready.await(5,java.util.concurrent.TimeUnit.SECONDS)).isTrue();start.countDown();
+            assertThat(java.util.List.of(futures.get(0).get(),futures.get(1).get())).containsExactlyInAnyOrder(200,409);
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM sys_user WHERE username_key=?",Long.class,name.toLowerCase(java.util.Locale.ROOT))).isEqualTo(1);
+    }
+    @Test void systemConcurrentSwitchesOnlyCommitOneContextVersion() throws Exception {
+        String admin=systemAdmin(),one=newWorkshop(admin),two=newWorkshop(admin);
+        String token=systemLogin(newSystemUser(admin,java.util.List.of(one,two)));
+        try(var executor=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            java.util.List<java.util.concurrent.Callable<Integer>> tasks=java.util.List.of(
+                    ()->request("POST","/api/system/context/switch",Map.of("workshopId",one,"expectedVersion",0),token).statusCode(),
+                    ()->request("POST","/api/system/context/switch",Map.of("workshopId",two,"expectedVersion",0),token).statusCode());
+            var futures=executor.invokeAll(tasks);
+            assertThat(java.util.List.of(futures.get(0).get(),futures.get(1).get())).containsExactlyInAnyOrder(200,409);
+        }
+        assertThat(json.readTree(request("GET","/api/system/context",null,token).body()).path("data").path("version").asInt()).isEqualTo(1);
+    }
+    @Test void systemUserAndSwitchAuditsRollbackWithTheirCommands() throws Exception {
+        String admin=systemAdmin(),workshop=newWorkshop(admin),name="Rollback"+java.util.UUID.randomUUID().toString().replace("-","");
+        var bad=request("POST","/api/system/users",Map.of("username",name,"displayName","回滚夹具","password","S1-01-test-only-password","workshopIds",java.util.List.of("999999999")),admin);
+        assertThat(bad.statusCode()).isEqualTo(400);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM sys_user WHERE username=?",Long.class,name)).isZero();
+        String token=systemLogin(newSystemUser(admin,java.util.List.of(workshop)));
+        jdbc.execute("CREATE FUNCTION system_audit_failure_fixture() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.action='WORKSHOP_SWITCHED' THEN RAISE EXCEPTION 'controlled audit failure'; END IF; RETURN NEW; END $$");
+        jdbc.execute("CREATE TRIGGER system_audit_failure_fixture BEFORE INSERT ON sys_audit FOR EACH ROW EXECUTE FUNCTION system_audit_failure_fixture()");
+        try {
+            assertThat(request("POST","/api/system/context/switch",Map.of("workshopId",workshop,"expectedVersion",0),token).statusCode()).isEqualTo(503);
+            assertThat(json.readTree(request("GET","/api/system/context",null,token).body()).path("data").path("version").asInt()).isZero();
+        } finally {jdbc.execute("DROP TRIGGER system_audit_failure_fixture ON sys_audit");jdbc.execute("DROP FUNCTION system_audit_failure_fixture()");}
+    }
+    @Test void systemMigrationUpgradesV3WithoutChangingTechnicalFacts() {
+        var old=Flyway.configure().dataSource(postgres.getJdbcUrl(),postgres.getUsername(),postgres.getPassword()).schemas("system_upgrade").target("3").load();old.migrate();
+        jdbc.update("INSERT INTO system_upgrade.tech_validation_record(workshop_id,title,created_by,updated_by) VALUES (1,'preserved',1,1)");
+        var current=Flyway.configure().dataSource(postgres.getJdbcUrl(),postgres.getUsername(),postgres.getPassword()).schemas("system_upgrade").load();
+        assertThat(current.migrate().migrationsExecuted).isEqualTo(4);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM system_upgrade.tech_validation_record",Long.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM system_upgrade.sys_user",Long.class)).isZero();
+    }
+
+    private tools.jackson.databind.JsonNode systemData(HttpResponse<String> response) {
+        assertThat(response.statusCode()).isEqualTo(200);return json.readTree(response.body()).path("data");
+    }
+    private Map<String,Object> roleBody(String key,String name,int version,java.util.List<String> permissions) {
+        return Map.of("roleKey",key,"name",name,"enabled",true,"expectedVersion",version,"permissions",permissions);
+    }
+    private String newRole(String admin,java.util.List<String> permissions) throws Exception {
+        String key="r"+java.util.UUID.randomUUID().toString().replace("-","");
+        return systemData(request("POST","/api/system/roles",roleBody(key,key,0,permissions),admin)).path("id").asString();
+    }
+    private tools.jackson.databind.JsonNode findSystemUser(String admin,String name) throws Exception {
+        var page=systemData(request("GET","/api/system/users?query="+name,null,admin));
+        assertThat(page.path("items").size()).isEqualTo(1);return page.path("items").get(0);
+    }
+    @Test void administrationRolePermissionsApplyToExistingSessionsAndDoNotGrantWorkshops() throws Exception {
+        String admin=systemAdmin(),name=newSystemUser(admin,java.util.List.of()),token=systemLogin(name);
+        var user=findSystemUser(admin,name);String role=newRole(admin,java.util.List.of("sys:setting:read"));
+        assertThat(request("GET","/api/system/settings",null,token).statusCode()).isEqualTo(403);
+        systemData(request("POST","/api/system/users/"+user.path("id").asString()+"/roles",Map.of("roleIds",java.util.List.of(role),"expectedVersion",0),admin));
+        assertThat(request("GET","/api/system/settings",null,token).statusCode()).isEqualTo(200);
+        assertThat(request("POST","/api/system/settings",Map.of("settingKey","blocked","name","越权","value","x","expectedVersion",0),token).statusCode()).isEqualTo(403);
+        assertThat(systemData(request("GET","/api/system/context",null,token)).path("workshops").size()).isZero();
+        var stored=jdbc.queryForMap("SELECT role_key,name FROM sys_role WHERE id=?",Long.parseLong(role));
+        var rolePage=systemData(request("GET","/api/system/roles/page?query="+stored.get("role_key")+"&pageSize=1",null,admin));
+        assertThat(rolePage.path("total").asLong()).isEqualTo(1);assertThat(rolePage.path("items").size()).isEqualTo(1);
+        assertThat(systemData(request("GET","/api/system/roles/page?query="+stored.get("role_key")+"&pageSize=1&page=2",null,admin)).path("items").size()).isZero();
+        var disabled=new java.util.HashMap<String,Object>(roleBody((String)stored.get("role_key"),(String)stored.get("name"),0,java.util.List.of("sys:setting:read")));disabled.put("enabled",false);
+        assertThat(request("PUT","/api/system/roles/"+role,disabled,admin).statusCode()).isEqualTo(409);
+        systemData(request("PUT","/api/system/roles/"+role,roleBody((String)stored.get("role_key"),(String)stored.get("name"),0,java.util.List.of()),admin));
+        assertThat(request("GET","/api/system/settings",null,token).statusCode()).isEqualTo(403);
+        assertThat(request("DELETE","/api/system/roles/"+role+"?expectedVersion=1",null,admin).statusCode()).isEqualTo(409);
+        assertThat(request("POST","/api/system/users/"+user.path("id").asString()+"/roles",Map.of("roleIds",java.util.List.of(),"expectedVersion",0),admin).statusCode()).isEqualTo(409);
+    }
+    @Test void administrationRejectsReservedKeysUnknownPermissionsAndSelfEscalation() throws Exception {
+        String admin=systemAdmin();
+        assertThat(request("POST","/api/system/roles",roleBody("system-admin","占用",0,java.util.List.of()),admin).statusCode()).isEqualTo(400);
+        assertThat(request("POST","/api/system/roles",roleBody("unknown","未实现权限",0,java.util.List.of("inv:post:anything")),admin).statusCode()).isEqualTo(400);
+        String removable=newRole(admin,java.util.List.of());
+        assertThat(request("DELETE","/api/system/roles/"+removable,null,admin).statusCode()).isEqualTo(400);
+        assertThat(request("DELETE","/api/system/roles/"+removable+"?expectedVersion=0",null,admin).statusCode()).isEqualTo(200);
+        String name=newSystemUser(admin,java.util.List.of()),token=systemLogin(name),role=newRole(admin,java.util.List.of("sys:role:create","sys:role:update","sys:user:role"));var user=findSystemUser(admin,name);
+        systemData(request("POST","/api/system/users/"+user.path("id").asString()+"/roles",Map.of("roleIds",java.util.List.of(role),"expectedVersion",0),admin));
+        assertThat(request("POST","/api/system/roles",roleBody("overreach","越权角色",0,java.util.List.of("sys:setting:update")),token).statusCode()).isEqualTo(403);
+        assertThat(request("POST","/api/system/users/"+user.path("id").asString()+"/roles",Map.of("roleIds",java.util.List.of(),"expectedVersion",1),token).statusCode()).isEqualTo(403);
+    }
+    @Test void administrationDepartmentTreeProtectsDescendantsReferencesAndWorkshopSeparation() throws Exception {
+        String admin=systemAdmin(),name="部门"+java.util.UUID.randomUUID();
+        String root=systemData(request("POST","/api/system/departments",Map.of("name",name,"sortOrder",0,"expectedVersion",0),admin)).path("id").asString();
+        String child=systemData(request("POST","/api/system/departments",Map.of("name","下级","parentId",root,"sortOrder",1,"expectedVersion",0),admin)).path("id").asString();
+        assertThat(request("PUT","/api/system/departments/"+root,Map.of("name",name,"parentId",child,"sortOrder",0,"expectedVersion",0),admin).statusCode()).isEqualTo(409);
+        assertThat(request("POST","/api/system/departments",Map.of("name","下级","parentId",root,"sortOrder",0,"expectedVersion",0),admin).statusCode()).isEqualTo(409);
+        assertThat(request("DELETE","/api/system/departments/"+root+"?expectedVersion=0",null,admin).statusCode()).isEqualTo(409);
+        String username=newSystemUser(admin,java.util.List.of());var user=findSystemUser(admin,username);
+        systemData(request("POST","/api/system/users/"+user.path("id").asString()+"/department",Map.of("departmentId",child,"expectedVersion",0),admin));
+        assertThat(request("DELETE","/api/system/departments/"+child+"?expectedVersion=0",null,admin).statusCode()).isEqualTo(409);
+        assertThat(findSystemUser(admin,username).path("departmentId").asString()).isEqualTo(child);
+        var clear=new java.util.HashMap<String,Object>();clear.put("departmentId",null);clear.put("expectedVersion",1);
+        systemData(request("POST","/api/system/users/"+user.path("id").asString()+"/department",clear,admin));
+        assertThat(request("DELETE","/api/system/departments/"+child+"?expectedVersion=0",null,admin).statusCode()).isEqualTo(200);
+        assertThat(systemData(request("GET","/api/system/context",null,systemLogin(username))).path("workshops").size()).isZero();
+    }
+    @Test void administrationSettingsUniqueBuiltInProtectedAndAppearanceActuallyChanges() throws Exception {
+        String admin=systemAdmin();String before=systemData(request("GET","/api/system/appearance",null,admin)).path("name").asString();
+        long id=jdbc.queryForObject("SELECT id FROM sys_setting WHERE setting_key='app.name'",Long.class);
+        int version=jdbc.queryForObject("SELECT version FROM sys_setting WHERE id=?",Integer.class,id);
+        var settingPage=systemData(request("GET","/api/system/settings/page?query=app.name&pageSize=1",null,admin));
+        assertThat(settingPage.path("total").asLong()).isEqualTo(1);assertThat(settingPage.path("items").size()).isEqualTo(1);
+        String custom=systemData(request("POST","/api/system/settings",Map.of("settingKey","test."+java.util.UUID.randomUUID(),"name","测试参数","value","plain","expectedVersion",0),admin)).path("id").asString();
+        assertThat(request("DELETE","/api/system/settings/"+custom+"?expectedVersion=0",null,admin).statusCode()).isEqualTo(200);
+        systemData(request("PUT","/api/system/settings/"+id,Map.of("settingKey","app.name","name","系统名称","value","机加参数验收","expectedVersion",version),admin));
+        assertThat(systemData(request("GET","/api/system/appearance",null,admin)).path("name").asString()).isEqualTo("机加参数验收");
+        assertThat(request("DELETE","/api/system/settings/"+id+"?expectedVersion="+(version+1),null,admin).statusCode()).isEqualTo(409);
+        assertThat(request("PUT","/api/system/settings/"+id,Map.of("settingKey","app.name","name","系统名称","value",before,"expectedVersion",version),admin).statusCode()).isEqualTo(409);
+        assertThat(request("POST","/api/system/settings",Map.of("settingKey","app.name","name","重复","value","x","expectedVersion",0),admin).statusCode()).isEqualTo(409);
+        systemData(request("PUT","/api/system/settings/"+id,Map.of("settingKey","app.name","name","系统名称","value",before,"expectedVersion",version+1),admin));
+    }
+    @Test void administrationConcurrentDepartmentMovesCannotCreateCycle() throws Exception {
+        String admin=systemAdmin();
+        String one=systemData(request("POST","/api/system/departments",Map.of("name","a"+java.util.UUID.randomUUID(),"sortOrder",0,"expectedVersion",0),admin)).path("id").asString();
+        String two=systemData(request("POST","/api/system/departments",Map.of("name","b"+java.util.UUID.randomUUID(),"sortOrder",0,"expectedVersion",0),admin)).path("id").asString();
+        try(var executor=java.util.concurrent.Executors.newFixedThreadPool(2)){
+            var a=executor.submit(()->request("PUT","/api/system/departments/"+one,Map.of("name","A","parentId",two,"sortOrder",0,"expectedVersion",0),admin).statusCode());
+            var b=executor.submit(()->request("PUT","/api/system/departments/"+two,Map.of("name","B","parentId",one,"sortOrder",0,"expectedVersion",0),admin).statusCode());
+            assertThat(java.util.List.of(a.get(),b.get())).containsExactlyInAnyOrder(200,409);
+        }
+    }
+    @Test void administrationAuditFailureRollsBackPermissionReplacement() throws Exception {
+        String admin=systemAdmin(),role=newRole(admin,java.util.List.of("sys:setting:read"));
+        var previous=jdbc.queryForMap("SELECT role_key,name FROM sys_role WHERE id=?",Long.parseLong(role));
+        jdbc.execute("CREATE FUNCTION admin_audit_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.action='ROLE_UPDATED' THEN RAISE EXCEPTION 'controlled admin audit failure'; END IF; RETURN NEW; END $$");
+        jdbc.execute("CREATE TRIGGER admin_audit_failure BEFORE INSERT ON sys_audit FOR EACH ROW EXECUTE FUNCTION admin_audit_failure()");
+        try{
+            assertThat(request("PUT","/api/system/roles/"+role,roleBody((String)previous.get("role_key"),(String)previous.get("name"),0,java.util.List.of()),admin).statusCode()).isEqualTo(503);
+            assertThat(jdbc.queryForObject("SELECT version FROM sys_role WHERE id=?",Integer.class,Long.parseLong(role))).isZero();
+            assertThat(jdbc.queryForList("SELECT permission_code FROM sys_role_permission WHERE role_id=?",String.class,Long.parseLong(role))).containsExactly("sys:setting:read");
+        }finally{jdbc.execute("DROP TRIGGER admin_audit_failure ON sys_audit");jdbc.execute("DROP FUNCTION admin_audit_failure()");}
+    }
+
+    @Autowired ApprovalFixtureConfiguration.FixtureCallback workflowCallback;
+    private record WorkflowCase(String admin,String a,String b,String c,String aId,String bId,String cId,String group,String definition,long workshop) {}
+    private HttpResponse<String> wfRequest(String method,String path,Object body,String token,int contextVersion) throws Exception {
+        var builder=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+path)).header("Authorization","Bearer "+token).header("X-Workshop-Context-Version",Integer.toString(contextVersion));
+        if(body!=null)builder.header("Content-Type","application/json");
+        builder.method(method,body==null?HttpRequest.BodyPublishers.noBody():HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)));
+        return HttpClient.newHttpClient().send(builder.build(),HttpResponse.BodyHandlers.ofString());
+    }
+    private Object wfDefinition(String role,String mode,int version,int nodes) {
+        var list=new java.util.ArrayList<Map<String,Object>>();for(int i=0;i<nodes;i++)list.add(Map.of("key","N"+i,"name","审核"+i,"roleId",role,"mode",mode));
+        return Map.of("businessType","TEST_APPROVAL","name","审批测试","enabled",true,"nodes",list,"expectedVersion",version);
+    }
+    private WorkflowCase wfCase(String mode,int nodes) throws Exception {
+        String admin=systemAdmin(),shop=newWorkshop(admin);long adminId=jdbc.queryForObject("SELECT id FROM sys_user WHERE is_administrator",Long.class);
+        systemData(request("POST","/api/system/users/"+adminId+"/workshops",Map.of("workshopIds",java.util.List.of(shop)),admin));
+        systemData(request("POST","/api/system/context/switch",Map.of("workshopId",shop,"expectedVersion",0),admin));
+        var codes=java.util.List.of("wf:instance:read","wf:instance:start","wf:task:process","wf:task:transfer");
+        String group=newRole(admin,codes),base=newRole(admin,codes);var tokens=new java.util.ArrayList<String>();var ids=new java.util.ArrayList<String>();
+        for(int i=0;i<3;i++){
+            String name=newSystemUser(admin,java.util.List.of(shop));var user=findSystemUser(admin,name);String id=user.path("id").asString();ids.add(id);
+            systemData(request("POST","/api/system/users/"+id+"/roles",Map.of("roleIds",java.util.List.of(group,base),"expectedVersion",0),admin));
+            String token=systemLogin(name);tokens.add(token);systemData(request("POST","/api/system/context/switch",Map.of("workshopId",shop,"expectedVersion",0),token));
+        }
+        String def=systemData(wfRequest("POST","/api/workflow/definitions",wfDefinition(group,mode,0,nodes),admin,1)).path("id").asString();
+        return new WorkflowCase(admin,tokens.get(0),tokens.get(1),tokens.get(2),ids.get(0),ids.get(1),ids.get(2),group,def,Long.parseLong(shop));
+    }
+    private Map<String,Object> wfStartBody(WorkflowCase c,int nodes,java.util.List<String> selected) {
+        long business=jdbc.queryForObject("INSERT INTO wf_business_test_fixture(workshop_id) VALUES (?) RETURNING id",Long.class,c.workshop());
+        var chosen=new java.util.TreeMap<String,Object>();for(int i=0;i<nodes;i++)chosen.put("N"+i,selected);
+        return new java.util.HashMap<>(Map.of("definitionId",Long.parseLong(c.definition()),"businessId",business,"businessVersion",0,"summary","真实PG审批夹具","selectedByNode",chosen,"requestKey",java.util.UUID.randomUUID().toString(),"contextVersion",1));
+    }
+    private String wfStart(WorkflowCase c,Map<String,Object> body) throws Exception {return systemData(wfRequest("POST","/api/workflow/test/start",body,c.a(),1)).path("id").asString();}
+    private tools.jackson.databind.JsonNode wfDetail(WorkflowCase c,String instance) throws Exception {return systemData(wfRequest("GET","/api/workflow/instances/"+instance,null,c.a(),1));}
+    private String wfTask(WorkflowCase c,String instance,String assignee,String state) throws Exception {
+        for(var t:wfDetail(c,instance).path("tasks"))if(t.path("assigneeId").asString().equals(assignee) && t.path("status").asString().equals(state))return t.path("id").asString();
+        throw new AssertionError("Expected assigned task missing");
+    }
+    private Map<String,Object> wfAction(String action,int version,String comment){return new java.util.HashMap<>(Map.of("action",action,"expectedVersion",version,"comment",comment,"requestKey",java.util.UUID.randomUUID().toString()));}
+    @Test void workflowSelfApprovalAnySkipsOtherSeatsAndKeepsDefinitionSnapshot() throws Exception {
+        var c=wfCase("ANY",1);var body=wfStartBody(c,1,java.util.List.of(c.aId(),c.bId()));String instance=wfStart(c,body),task=wfTask(c,instance,c.aId(),"PENDING");
+        systemData(wfRequest("PUT","/api/workflow/definitions/"+c.definition(),wfDefinition(c.group(),"ALL",0,1),c.admin(),1));
+        var options=systemData(wfRequest("GET","/api/workflow/submission-options?businessType=TEST_APPROVAL",null,c.a(),1));
+        assertThat(options.path("definition").path("revision").asInt()).isEqualTo(2);
+        var action=wfAction("APPROVE",0,"允许自审");var result=wfRequest("POST","/api/workflow/tasks/"+task+"/actions",action,c.a(),1);systemData(result);
+        assertThat(wfDetail(c,instance).path("snapshot").path("nodes").get(0).path("mode").asString()).isEqualTo("ANY");
+        assertThat(wfTask(c,instance,c.bId(),"SKIPPED")).isNotEmpty();
+        assertThat(jdbc.queryForObject("SELECT publications FROM wf_business_test_fixture WHERE id=?",Integer.class,body.get("businessId"))).isEqualTo(1);
+        var repeated=wfRequest("POST","/api/workflow/tasks/"+task+"/actions",action,c.a(),1);assertThat(json.readTree(repeated.body()).path("data")).isEqualTo(json.readTree(result.body()).path("data"));
+        assertThat(wfStart(c,body)).isEqualTo(instance);
+        action.put("comment","同键不同内容");assertThat(wfRequest("POST","/api/workflow/tasks/"+task+"/actions",action,c.a(),1).statusCode()).isEqualTo(409);
+        assertThat(request("GET","/api/workflow/instances/"+instance,null,login("validator")).statusCode()).isEqualTo(401);
+    }
+    @Test void workflowAllTransferUsesFrozenGroupWithoutMergingSeats() throws Exception {
+        var c=wfCase("ALL",1);var body=wfStartBody(c,1,java.util.List.of(c.aId(),c.bId()));String instance=wfStart(c,body),taskA=wfTask(c,instance,c.aId(),"PENDING");
+        assertThat(wfRequest("GET","/api/workflow/instances/"+instance,null,c.c(),1).statusCode()).isEqualTo(404);
+        var transfer=wfAction("TRANSFER",0,"转给同组人员");transfer.put("transferToUserId","999999999");assertThat(wfRequest("POST","/api/workflow/tasks/"+taskA+"/actions",transfer,c.a(),1).statusCode()).isEqualTo(403);
+        transfer.put("transferToUserId",c.bId());assertThat(wfRequest("POST","/api/workflow/tasks/"+taskA+"/actions",transfer,c.a(),1).statusCode()).isEqualTo(409);
+        // Removing group membership after start must not rewrite its frozen candidate universe.
+        jdbc.update("DELETE FROM sys_user_role WHERE user_id=? AND role_id=?",Long.parseLong(c.cId()),Long.parseLong(c.group()));
+        transfer.put("transferToUserId",c.cId());systemData(wfRequest("POST","/api/workflow/tasks/"+taskA+"/actions",transfer,c.a(),1));
+        assertThat(wfTask(c,instance,c.aId(),"TRANSFERRED")).isEqualTo(taskA);
+        String taskB=wfTask(c,instance,c.bId(),"PENDING");systemData(wfRequest("POST","/api/workflow/tasks/"+taskB+"/actions",wfAction("APPROVE",0,""),c.b(),1));
+        assertThat(wfDetail(c,instance).path("instance").path("status").asString()).isEqualTo("IN_PROGRESS");
+        String taskC=wfTask(c,instance,c.cId(),"PENDING");systemData(wfRequest("POST","/api/workflow/tasks/"+taskC+"/actions",wfAction("APPROVE",0,""),c.c(),1));
+        assertThat(jdbc.queryForObject("SELECT publications FROM wf_business_test_fixture WHERE id=?",Integer.class,body.get("businessId"))).isEqualTo(1);
+        assertThat(wfRequest("POST","/api/workflow/tasks/"+taskA+"/actions",wfAction("APPROVE",0,""),c.a(),1).statusCode()).isEqualTo(409);
+    }
+    @Test void workflowCallbackFailureRollsBackBusinessTasksAndHistoryThenSameKeyRetries() throws Exception {
+        var c=wfCase("ANY",1);var body=wfStartBody(c,1,java.util.List.of(c.aId()));String instance=wfStart(c,body),task=wfTask(c,instance,c.aId(),"PENDING");var action=wfAction("APPROVE",0,"");
+        workflowCallback.fail.set(true);
+        try{assertThat(wfRequest("POST","/api/workflow/tasks/"+task+"/actions",action,c.a(),1).statusCode()).isEqualTo(500);}finally{workflowCallback.fail.set(false);}
+        assertThat(wfTask(c,instance,c.aId(),"PENDING")).isEqualTo(task);assertThat(wfDetail(c,instance).path("records").size()).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT publications FROM wf_business_test_fixture WHERE id=?",Integer.class,body.get("businessId"))).isZero();
+        systemData(wfRequest("POST","/api/workflow/tasks/"+task+"/actions",action,c.a(),1));assertThat(wfDetail(c,instance).path("records").size()).isEqualTo(2);
+    }
+    @Test void workflowConcurrentAnyDecisionsOnlyPublishOnce() throws Exception {
+        var c=wfCase("ANY",1);var body=wfStartBody(c,1,java.util.List.of(c.aId(),c.bId()));String instance=wfStart(c,body),a=wfTask(c,instance,c.aId(),"PENDING"),b=wfTask(c,instance,c.bId(),"PENDING");
+        try(var executor=java.util.concurrent.Executors.newFixedThreadPool(2)){
+            var first=executor.submit(()->wfRequest("POST","/api/workflow/tasks/"+a+"/actions",wfAction("APPROVE",0,""),c.a(),1).statusCode());
+            var second=executor.submit(()->wfRequest("POST","/api/workflow/tasks/"+b+"/actions",wfAction("APPROVE",0,""),c.b(),1).statusCode());
+            assertThat(java.util.List.of(first.get(),second.get())).containsExactlyInAnyOrder(200,409);
+        }
+        assertThat(jdbc.queryForObject("SELECT publications FROM wf_business_test_fixture WHERE id=?",Integer.class,body.get("businessId"))).isEqualTo(1);
+    }
+    @Test void workflowDuplicateConcurrentActionAndStartAreDatabaseIdempotent() throws Exception {
+        var c=wfCase("ANY",1);var body=wfStartBody(c,1,java.util.List.of(c.aId()));String instance;
+        try(var executor=java.util.concurrent.Executors.newFixedThreadPool(2)){
+            var first=executor.submit(()->wfStart(c,body));var second=executor.submit(()->wfStart(c,body));instance=first.get();assertThat(second.get()).isEqualTo(instance);
+            String task=wfTask(c,instance,c.aId(),"PENDING");var action=wfAction("APPROVE",0,"");
+            var a=executor.submit(()->wfRequest("POST","/api/workflow/tasks/"+task+"/actions",action,c.a(),1));var b=executor.submit(()->wfRequest("POST","/api/workflow/tasks/"+task+"/actions",action,c.a(),1));
+            assertThat(a.get().statusCode()).isEqualTo(200);assertThat(b.get().statusCode()).isEqualTo(200);
+        }
+        assertThat(wfDetail(c,instance).path("records").size()).isEqualTo(2);
+    }
+    @Test void workflowRejectEndsFlowAndHistoryCannotBeRewrittenOrWithdrawn() throws Exception {
+        var c=wfCase("ALL",2);var body=wfStartBody(c,2,java.util.List.of(c.aId(),c.bId()));String instance=wfStart(c,body),task=wfTask(c,instance,c.aId(),"PENDING");
+        assertThat(wfRequest("POST","/api/workflow/tasks/"+task+"/actions",wfAction("REJECT",0,""),c.a(),1).statusCode()).isEqualTo(400);
+        systemData(wfRequest("POST","/api/workflow/tasks/"+task+"/actions",wfAction("REJECT",0,"需要修订"),c.a(),1));
+        assertThat(wfDetail(c,instance).path("instance").path("status").asString()).isEqualTo("REJECTED");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM sys_wf_task WHERE instance_id=? AND status IN ('PENDING','WAITING')",Long.class,Long.parseLong(instance))).isZero();
+        assertThatThrownBy(()->jdbc.update("DELETE FROM sys_wf_record WHERE instance_id=?",Long.parseLong(instance))).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        assertThat(wfRequest("POST","/api/workflow/instances/"+instance+"/cancel",Map.of(),c.a(),1).statusCode()).isEqualTo(404);
+    }
+    @Test void workflowSequentialNodesEnforceAssigneeContextAndCallbackReadiness() throws Exception {
+        var c=wfCase("ALL",2);var body=wfStartBody(c,2,java.util.List.of(c.aId()));String instance=wfStart(c,body),first=wfTask(c,instance,c.aId(),"PENDING");
+        assertThat(wfRequest("POST","/api/workflow/tasks/"+first+"/actions",wfAction("APPROVE",0,""),c.admin(),1).statusCode()).isEqualTo(403);
+        assertThat(wfRequest("POST","/api/workflow/tasks/"+first+"/actions",wfAction("APPROVE",0,""),c.a(),0).statusCode()).isEqualTo(409);
+        systemData(wfRequest("POST","/api/workflow/tasks/"+first+"/actions",wfAction("APPROVE",0,""),c.a(),1));String next=wfTask(c,instance,c.aId(),"PENDING");
+        jdbc.update("UPDATE wf_business_test_fixture SET version=version+1 WHERE id=?",body.get("businessId"));
+        assertThat(wfRequest("POST","/api/workflow/tasks/"+next+"/actions",wfAction("APPROVE",1,""),c.a(),1).statusCode()).isEqualTo(409);
+        assertThat(wfTask(c,instance,c.aId(),"PENDING")).isEqualTo(next);
+        assertThat(wfRequest("GET","/api/workflow/instances/"+instance,null,c.admin(),1).statusCode()).isEqualTo(404);
+        String other=newWorkshop(c.admin());systemData(request("POST","/api/system/users/"+c.aId()+"/workshops",Map.of("workshopIds",java.util.List.of(other)),c.admin()));
+        systemData(request("POST","/api/system/context/switch",Map.of("workshopId",other,"expectedVersion",1),c.a()));
+        assertThat(wfRequest("GET","/api/workflow/instances/"+instance,null,c.a(),2).statusCode()).isEqualTo(404);
+        assertThat(wfRequest("POST","/api/workflow/tasks/"+next+"/actions",wfAction("APPROVE",1,""),c.a(),2).statusCode()).isEqualTo(404);
+    }
+    @Test void workflowSelectionAndReferencedGroupsAreProtected() throws Exception {
+        var c=wfCase("ANY",1);var bad=wfStartBody(c,1,java.util.List.of("999999999"));assertThat(wfRequest("POST","/api/workflow/test/start",bad,c.a(),1).statusCode()).isEqualTo(400);
+        assertThat(jdbc.queryForObject("SELECT status FROM wf_business_test_fixture WHERE id=?",String.class,bad.get("businessId"))).isEqualTo("DRAFT");
+        jdbc.update("DELETE FROM sys_user_role WHERE role_id=?",Long.parseLong(c.group()));
+        assertThat(request("DELETE","/api/system/roles/"+c.group()+"?expectedVersion=0",null,c.admin()).statusCode()).isEqualTo(409);
+        assertThat(wfRequest("PUT","/api/workflow/definitions/"+c.definition(),wfDefinition(c.group(),"ALL",1,1),c.admin(),1).statusCode()).isEqualTo(409);
+    }
+
+    @Test void workflowOperationAuditFailureAlsoRollsBackPublication() throws Exception {
+        var c=wfCase("ANY",1);var body=wfStartBody(c,1,java.util.List.of(c.aId()));String instance=wfStart(c,body),task=wfTask(c,instance,c.aId(),"PENDING");var action=wfAction("APPROVE",0,"");
+        jdbc.execute("CREATE FUNCTION wf_operation_audit_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.action='WORKFLOW_APPROVED' THEN RAISE EXCEPTION 'controlled operation audit failure'; END IF; RETURN NEW; END $$");
+        jdbc.execute("CREATE TRIGGER wf_operation_audit_failure BEFORE INSERT ON sys_audit FOR EACH ROW EXECUTE FUNCTION wf_operation_audit_failure()");
+        try{
+            assertThat(wfRequest("POST","/api/workflow/tasks/"+task+"/actions",action,c.a(),1).statusCode()).isEqualTo(503);
+            assertThat(wfTask(c,instance,c.aId(),"PENDING")).isEqualTo(task);
+            assertThat(wfDetail(c,instance).path("records").size()).isEqualTo(1);
+            assertThat(jdbc.queryForObject("SELECT publications FROM wf_business_test_fixture WHERE id=?",Integer.class,body.get("businessId"))).isZero();
+        }finally{jdbc.execute("DROP TRIGGER wf_operation_audit_failure ON sys_audit");jdbc.execute("DROP FUNCTION wf_operation_audit_failure()");}
+        systemData(wfRequest("POST","/api/workflow/tasks/"+task+"/actions",action,c.a(),1));
+    }
+    @Test void workflowAndTechnicalDetailsHaveDistinctOpenApiShapes() throws Exception {
+        var schema=json.readTree(request("GET","/v3/api-docs",null,null).body());
+        assertThat(schema.path("components").path("schemas").path("WorkflowDetail").path("properties").has("instance")).isTrue();
+        assertThat(schema.path("components").path("schemas").path("Detail").path("properties").has("title")).isTrue();
+    }
+
+    @Test void workflowTransferRacingOriginalApprovalKeepsOneDecisionAndOnePublication() throws Exception {
+        var c=wfCase("ANY",1);var body=wfStartBody(c,1,java.util.List.of(c.aId()));String instance=wfStart(c,body),task=wfTask(c,instance,c.aId(),"PENDING");
+        var transfer=wfAction("TRANSFER",0,"转办竞争");transfer.put("transferToUserId",c.cId());
+        try(var executor=java.util.concurrent.Executors.newFixedThreadPool(2)){
+            var first=executor.submit(()->wfRequest("POST","/api/workflow/tasks/"+task+"/actions",transfer,c.a(),1).statusCode());
+            var second=executor.submit(()->wfRequest("POST","/api/workflow/tasks/"+task+"/actions",wfAction("APPROVE",0,""),c.a(),1).statusCode());
+            assertThat(java.util.List.of(first.get(),second.get())).containsExactlyInAnyOrder(200,409);
+        }
+        if(wfDetail(c,instance).path("instance").path("status").asString().equals("IN_PROGRESS")) {
+            String target=wfTask(c,instance,c.cId(),"PENDING");
+            systemData(wfRequest("POST","/api/workflow/tasks/"+target+"/actions",wfAction("APPROVE",0,""),c.c(),1));
+        }
+        assertThat(jdbc.queryForObject("SELECT publications FROM wf_business_test_fixture WHERE id=?",Integer.class,body.get("businessId"))).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM sys_wf_record WHERE task_id=?",Long.class,Long.parseLong(task))).isEqualTo(1);
+    }
 
     private double poolGauge(String suffix) {
         return metrics.get("hikaricp.connections."+suffix).tag("pool",physicalDataSource.getPoolName()).gauge().value();
@@ -172,13 +535,13 @@ class TechnicalIntegrationTest {
         assertThat(previous.info().current().getVersion().getVersion()).isEqualTo("1");
         var current=Flyway.configure().dataSource(postgres.getJdbcUrl(),postgres.getUsername(),postgres.getPassword())
                 .schemas("upgrade_verification").load();
-        assertThat(current.migrate().migrationsExecuted).isEqualTo(2);
+        assertThat(current.migrate().migrationsExecuted).isEqualTo(6);
         assertThat(current.validateWithResult().validationSuccessful).isTrue();
     }
 
     @Test void migrationFailureStopsStartupAndUnappliedSqlCanBeRecovered(
             @org.junit.jupiter.api.io.TempDir java.nio.file.Path directory) throws Exception {
-        var script=directory.resolve("V4__deliberately_failed_probe.sql");
+        var script=directory.resolve("V8__deliberately_failed_probe.sql");
         java.nio.file.Files.writeString(script,"""
                 CREATE TABLE failure_probe (id BIGINT PRIMARY KEY);
                 SELECT * FROM intentionally_missing_migration_dependency;
@@ -198,10 +561,10 @@ class TechnicalIntegrationTest {
                 "--spring.data.redis.password=", "--mes.technical-password=technical-test-only",
                 "--spring.flyway.schemas="+schema, "--spring.flyway.default-schema="+schema,
                 "--spring.flyway.locations="+locations))
-                .hasStackTraceContaining("V4__deliberately_failed_probe.sql")
+                .hasStackTraceContaining("V8__deliberately_failed_probe.sql")
                 .hasStackTraceContaining("intentionally_missing_migration_dependency");
         assertThat(jdbc.queryForObject("SELECT to_regclass(?)",String.class,schema+".failure_probe")).isNull();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM "+schema+".flyway_schema_history WHERE version='4'",Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM "+schema+".flyway_schema_history WHERE version='8'",Long.class)).isZero();
 
         // This is an unapplied, temporary test fixture, never a repository migration.
         java.nio.file.Files.writeString(script,"CREATE TABLE failure_probe (id BIGINT PRIMARY KEY);");
