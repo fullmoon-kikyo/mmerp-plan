@@ -16,6 +16,7 @@ try {
   let external = 0, errors = 0;
   async function protect(page) {
     page.on('pageerror', () => errors++);
+    page.on('request', (request) => { if (new URL(request.url()).pathname.startsWith('/api/workflow/')) assert.equal(request.headers()['x-workshop-context-version'], undefined); });
     await page.route('**/*', (route) => {
       const url = new URL(route.request().url());
       if (['http:', 'https:'].includes(url.protocol) && url.origin !== new URL(base).origin) { external++; return route.abort(); }
@@ -32,7 +33,7 @@ try {
     ]);
     assert.equal(response.status(), 200);
     const token = (await response.json()).data.accessToken;
-    await page.getByRole('heading', { name: '车间工作台', exact: true }).waitFor();
+    await page.getByRole('heading', { name: '工作台', exact: true }).waitFor();
     return token;
   }
   const administrator = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -40,22 +41,17 @@ try {
   report.stage = 'administrator-login';
   const token = await login(administrator, adminName, (await readFile(passwordFile, 'utf8')).trim());
   const headers = { Authorization: `Bearer ${token}` };
-  async function adminApi(method, path, body, workflowVersion) {
-    const response = await administrator.request.fetch(new URL(path, base).href, { method, headers: workflowVersion === undefined ? headers : { ...headers, 'X-Workshop-Context-Version': String(workflowVersion) }, data: body });
+  async function adminApi(method, path, body) {
+    const response = await administrator.request.fetch(new URL(path, base).href, { method, headers, data: body });
     assert.equal(response.status(), 200);
     return (await response.json()).data;
   }
   report.stage = 'reference-fixtures';
   const stamp = Date.now();
-  const workshop = await adminApi('POST', 'api/system/workshops', { name: `审批验证车间-${stamp}` });
-  const identity = await adminApi('GET', 'api/system/auth/user');
-  await adminApi('POST', `api/system/users/${identity.userId}/workshops`, { workshopIds: [workshop.id] });
-  const current = await adminApi('GET', 'api/system/context');
-  const scope = await adminApi('POST', 'api/system/context/switch', { workshopId: workshop.id, expectedVersion: current.version });
   const roleName = `审批组-${stamp}`;
   const role = await adminApi('POST', 'api/system/roles', { roleKey: `approval-${stamp}`, name: roleName, enabled: true, expectedVersion: 0, permissions: ['wf:instance:read', 'wf:task:process', 'wf:task:transfer'] });
   const workerName = `approval-${stamp}`, workerPassword = `Local-browser-${stamp}-fixture`;
-  const worker = await adminApi('POST', 'api/system/users', { username: workerName, displayName: '审批验收人员', password: workerPassword, workshopIds: [workshop.id] });
+  const worker = await adminApi('POST', 'api/system/users', { username: workerName, displayName: '审批验收人员', password: workerPassword });
   await adminApi('POST', `api/system/users/${worker.id}/roles`, { roleIds: [role.id], expectedVersion: worker.version });
   await administrator.goto(new URL('#/workflow/center', base).href);
   await administrator.getByRole('heading', { name: '审批中心', exact: true }).waitFor();
@@ -92,9 +88,9 @@ try {
   assert.equal(updated.status(), 200); const revised = (await updated.json()).data;
   assert.notEqual(revised.id, original.id); assert.equal(revised.revision, original.revision + 1);
   await dialog.waitFor({ state: 'hidden' }); await row.filter({ hasText: `${definitionName}-修订` }).waitFor();
-  const latest = await adminApi('GET', `api/workflow/definitions?query=${businessType}&page=1&pageSize=20`, undefined, scope.version);
+  const latest = await adminApi('GET', `api/workflow/definitions?query=${businessType}&page=1&pageSize=20`);
   assert.equal(latest.total, 1); assert.equal(latest.items[0].id, revised.id);
-  const references = await adminApi('GET', `api/workflow/groups?query=${encodeURIComponent(roleName)}`, undefined, scope.version);
+  const references = await adminApi('GET', `api/workflow/groups?query=${encodeURIComponent(roleName)}`);
   assert(references.some((item) => item.id === role.id && item.members.some((member) => member.id === worker.id)));
   report.real_role_reference_and_definition_revision = true;
   report.stage = 'empty-task-pages';
@@ -107,11 +103,7 @@ try {
   report.stage = 'approver-visibility';
   const readerContext = await browser.newContext({ viewport: { width: 1366, height: 768 } });
   const reader = await readerContext.newPage(); await protect(reader);
-  const readerToken = await login(reader, workerName, workerPassword);
-  const readerHeaders = { Authorization: `Bearer ${readerToken}` };
-  let response = await reader.request.get(new URL('api/system/context', base).href, { headers: readerHeaders }); assert.equal(response.status(), 200);
-  const readerScope = (await response.json()).data;
-  response = await reader.request.post(new URL('api/system/context/switch', base).href, { headers: readerHeaders, data: { workshopId: workshop.id, expectedVersion: readerScope.version } }); assert.equal(response.status(), 200);
+  await login(reader, workerName, workerPassword);
   await reader.goto(new URL('#/workflow/center', base).href);
   await reader.getByText('暂无待处理审批；业务单据提交后将在这里显示', { exact: true }).waitFor();
   assert.equal(await reader.locator('.n-tabs-tab').filter({ hasText: /^流程定义$/ }).count(), 0);
