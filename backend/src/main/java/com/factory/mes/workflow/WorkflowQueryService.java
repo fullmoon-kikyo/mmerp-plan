@@ -9,5 +9,5 @@ import org.springframework.stereotype.Service;
 public class WorkflowQueryService {
  private final WorkflowService service;
  public WorkflowQueryService(WorkflowService service){this.service=service;}
- public SubmissionOptions submissionOptions(String businessType,int contextVersion){return service.submissionOptions(businessType,contextVersion);}
+ public SubmissionOptions submissionOptions(String businessType){return service.submissionOptions(businessType);}
 }

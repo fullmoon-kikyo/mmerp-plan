@@ -1,12 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
 import { NAlert, NButton, NDescriptions, NDescriptionsItem, NDrawer, NDrawerContent, NForm, NFormItem, NInput, NModal, NSelect, NSwitch, NTabPane, NTabs, NTimeline, NTimelineItem } from 'naive-ui';
-import { useAccessStore, useUserStore } from '@vben/stores';
+import { useAccessStore } from '@vben/stores';
 import { ApiError } from '#/api/client';
-import { getAccessCodesApi } from '#/api/core/auth';
-import { getSystemContext } from '#/api/system';
-import type { SystemContext } from '#/api/system';
+import { useAuthStore } from '#/store';
 import { actOnWorkflowTask, getWorkflowDefinitions, getWorkflowDetail, getWorkflowGroups, getWorkflowInstances, getWorkflowTasks, saveWorkflowDefinition } from '#/api/workflow';
 import type { WorkflowDefinition, WorkflowDetail, WorkflowGroup, WorkflowInstance, WorkflowTask } from '#/api/workflow';
 import ErpPageShell from '#/components/erp/ErpPageShell.vue';
@@ -16,10 +13,9 @@ import ErpPaginationBar from '#/components/erp/ErpPaginationBar.vue';
 import ErpEmptyState from '#/components/erp/ErpEmptyState.vue';
 import ErpStatusTag from '#/components/erp/ErpStatusTag.vue';
 
-const router = useRouter();
+const auth = useAuthStore();
 const access = useAccessStore();
-const administrator = computed(() => useUserStore().userInfo?.roles?.includes('system-admin') ?? false);
-const can = (code: string) => administrator.value || access.accessCodes.includes(code);
+const can = (code: string) => access.accessCodes.includes(code);
 const canReadInstances = computed(() => can('wf:instance:read') || can('wf:task:process'));
 const tabs = computed(() => [
   { name: 'pending', label: '我的待办', visible: canReadInstances.value },
@@ -28,13 +24,12 @@ const tabs = computed(() => [
   { name: 'definitions', label: '流程定义', visible: can('wf:definition:read') || can('wf:definition:manage') },
 ].filter((tab) => tab.visible));
 const active = ref('pending');
-const context = ref<SystemContext>();
 const definitions = ref<WorkflowDefinition[]>([]), tasks = ref<WorkflowTask[]>([]), instances = ref<WorkflowInstance[]>([]);
 const groups = ref<WorkflowGroup[]>([]);
 const loading = ref(false), saving = ref(false), error = ref(''), notice = ref('');
 const page = ref(1), pageSize = ref(20), total = ref(0), query = ref('');
 let generation = 0, detailGeneration = 0, groupGeneration = 0, disposed = false;
-const definitionOpen = ref(false), editedDefinition = ref<WorkflowDefinition>(), definitionContextVersion = ref(0);
+const definitionOpen = ref(false), editedDefinition = ref<WorkflowDefinition>();
 const definitionName = ref(''), businessType = ref(''), definitionEnabled = ref(true), definitionError = ref(''), definitionConflict = ref(false);
 type EditableNode = { key: string; name: string; roleId: string | null; mode: 'ANY' | 'ALL' };
 const nodes = ref<EditableNode[]>([]);
@@ -44,7 +39,7 @@ const groupOptions = computed(() => {
   for (const node of nodes.value) if (node.roleId && !options.some((option) => option.value === node.roleId)) options.push({ label: `原角色组 #${node.roleId}`, value: node.roleId });
   return options;
 });
-const detailOpen = ref(false), detailLoading = ref(false), detail = ref<WorkflowDetail>(), detailError = ref(''), detailContextVersion = ref(0);
+const detailOpen = ref(false), detailLoading = ref(false), detail = ref<WorkflowDetail>(), detailError = ref('');
 const actionOpen = ref(false), actionTask = ref<WorkflowTask>(), action = ref<'APPROVE' | 'REJECT' | 'TRANSFER'>('APPROVE');
 const comment = ref(''), transferTo = ref<string | null>(null), actionKey = ref(''), actionError = ref(''), actionConflict = ref(false);
 const actionNames = { APPROVE: '通过', REJECT: '驳回', TRANSFER: '转办' };
@@ -67,24 +62,23 @@ async function reload() {
   if (disposed) return;
   const epoch = ++generation; loading.value = true; error.value = '';
   try {
-    const [next, codes] = await Promise.all([getSystemContext(), getAccessCodesApi()]);
-    if (epoch !== generation) return;
-    access.setAccessCodes(codes);
-    if (context.value && (context.value.workshopId !== next.workshopId || context.value.version !== next.version)) {
+    const previousCodes = [...access.accessCodes];
+    const permissions = await auth.refreshPermissions();
+    if (epoch !== generation || !permissions) return;
+    const codes = permissions.codes;
+    if (previousCodes.join('|') !== codes.join('|')) {
       invalidateDetails(); definitionOpen.value = false; definitions.value = []; tasks.value = []; instances.value = []; page.value = 1;
     }
-    context.value = next;
     if (!tabs.value.some((tab) => tab.name === active.value)) active.value = tabs.value[0]?.name ?? '';
-    if (!next.workshopId || !tabs.value.length) { definitions.value = []; tasks.value = []; instances.value = []; total.value = 0; return; }
-    const version = next.version ?? 0;
+    if (!tabs.value.length) { definitions.value = []; tasks.value = []; instances.value = []; total.value = 0; return; }
     if (active.value === 'definitions') {
-      const result = await getWorkflowDefinitions(version, query.value, page.value, pageSize.value);
+      const result = await getWorkflowDefinitions(query.value, page.value, pageSize.value);
       if (epoch === generation) { definitions.value = result.items ?? []; total.value = result.total ?? 0; }
     } else if (active.value === 'started') {
-      const result = await getWorkflowInstances(version, query.value, page.value, pageSize.value);
+      const result = await getWorkflowInstances(query.value, page.value, pageSize.value);
       if (epoch === generation) { instances.value = result.items ?? []; total.value = result.total ?? 0; }
     } else {
-      const result = await getWorkflowTasks(version, active.value === 'pending' ? 'PENDING' : 'PROCESSED', query.value, page.value, pageSize.value);
+      const result = await getWorkflowTasks(active.value === 'pending' ? 'PENDING' : 'PROCESSED', query.value, page.value, pageSize.value);
       if (epoch === generation) { tasks.value = result.items ?? []; total.value = result.total ?? 0; }
     }
   } catch (failure) { if (epoch === generation) { error.value = errorMessage(failure); definitions.value = []; tasks.value = []; instances.value = []; total.value = 0; } }
@@ -93,16 +87,16 @@ async function reload() {
 function changeTab(value: string | number) { if (!saving.value && !definitionOpen.value && !actionOpen.value) { active.value = String(value); page.value = 1; query.value = ''; notice.value = ''; closeDetails(); void reload(); } }
 function search() { page.value = 1; void reload(); }
 async function loadGroups(query = '') {
-  if (!context.value?.workshopId) return;
-  const epoch = ++groupGeneration, version = definitionContextVersion.value;
-  try { const result = await getWorkflowGroups(version, query); if (epoch === groupGeneration && definitionOpen.value) groups.value = result; }
+  if (!can('wf:definition:manage')) return;
+  const epoch = ++groupGeneration;
+  try { const result = await getWorkflowGroups(query); if (epoch === groupGeneration && definitionOpen.value) groups.value = result; }
   catch (failure) { if (epoch === groupGeneration && definitionOpen.value) definitionError.value = errorMessage(failure); }
 }
 function addNode() { const used = new Set(nodes.value.map((node) => node.key)); let number = nodes.value.length + 1; while (used.has(`node-${number}`)) number++; nodes.value.push({ key: `node-${number}`, name: '', roleId: null, mode: 'ANY' }); }
 function moveNode(index: number, offset: number) { const target = index + offset; if (target >= 0 && target < nodes.value.length) { const current = nodes.value.splice(index, 1)[0]!; nodes.value.splice(target, 0, current); } }
 function openDefinition(row?: WorkflowDefinition) {
-  if (!context.value?.workshopId) return;
-  editedDefinition.value = row; definitionContextVersion.value = context.value.version ?? 0; definitionName.value = row?.name ?? ''; businessType.value = row?.businessType ?? ''; definitionEnabled.value = row?.enabled ?? true;
+  if (!can('wf:definition:manage')) return;
+  editedDefinition.value = row; definitionName.value = row?.name ?? ''; businessType.value = row?.businessType ?? ''; definitionEnabled.value = row?.enabled ?? true;
   nodes.value = (row?.nodes ?? []).map((node) => ({ key: node.key ?? '', name: node.name ?? '', roleId: node.roleId ?? null, mode: node.mode === 'ALL' ? 'ALL' : 'ANY' }));
   if (!nodes.value.length) addNode();
   definitionError.value = ''; definitionConflict.value = false; groups.value = []; definitionOpen.value = true; void loadGroups();
@@ -115,15 +109,15 @@ async function saveDefinition() {
   if (new Set(nodes.value.map((node) => node.key)).size !== nodes.value.length) { definitionError.value = '节点编码不能重复'; return; }
   saving.value = true;
   try {
-    await saveWorkflowDefinition(definitionContextVersion.value, editedDefinition.value?.id, { name: definitionName.value, businessType: businessType.value, enabled: definitionEnabled.value, expectedVersion: editedDefinition.value?.version ?? 0, nodes: nodes.value.map((node) => ({ key: node.key, name: node.name, roleId: node.roleId!, mode: node.mode })) });
+    await saveWorkflowDefinition(editedDefinition.value?.id, { name: definitionName.value, businessType: businessType.value, enabled: definitionEnabled.value, expectedVersion: editedDefinition.value?.version ?? 0, nodes: nodes.value.map((node) => ({ key: node.key, name: node.name, roleId: node.roleId!, mode: node.mode })) });
     definitionOpen.value = false; notice.value = editedDefinition.value ? '新修订已保存，已有审批保持原流程' : '流程定义已保存'; await reload();
   } catch (failure) { definitionError.value = errorMessage(failure); definitionConflict.value = isConflict(failure); }
   finally { saving.value = false; }
 }
 async function openDetail(id?: string) {
-  if (!id || !context.value?.workshopId) return;
-  const epoch = ++detailGeneration; detailContextVersion.value = context.value.version ?? 0; detail.value = undefined; detailError.value = ''; detailLoading.value = true; detailOpen.value = true;
-  try { const result = await getWorkflowDetail(detailContextVersion.value, id); if (epoch === detailGeneration) detail.value = result; }
+  if (!id) return;
+  const epoch = ++detailGeneration; detail.value = undefined; detailError.value = ''; detailLoading.value = true; detailOpen.value = true;
+  try { const result = await getWorkflowDetail(id); if (epoch === detailGeneration) detail.value = result; }
   catch (failure) { if (epoch === detailGeneration) detailError.value = errorMessage(failure); }
   finally { if (epoch === detailGeneration) detailLoading.value = false; }
 }
@@ -148,10 +142,10 @@ async function submitAction() {
   if (action.value === 'TRANSFER' && !transferTo.value) { actionError.value = '请选择本节点冻结角色组中的接收人'; return; }
   const id = detail.value.instance.id; saving.value = true;
   try {
-    await actOnWorkflowTask(detailContextVersion.value, actionTask.value.id, { action: action.value, comment: comment.value, transferToUserId: action.value === 'TRANSFER' ? transferTo.value! : undefined, requestKey: actionKey.value, expectedVersion: actionTask.value.version ?? 0 });
+    await actOnWorkflowTask(actionTask.value.id, { action: action.value, comment: comment.value, transferToUserId: action.value === 'TRANSFER' ? transferTo.value! : undefined, requestKey: actionKey.value, expectedVersion: actionTask.value.version ?? 0 });
     if (disposed) return;
     actionOpen.value = false; notice.value = `审批${actionNames[action.value]}已提交`;
-    try { detail.value = await getWorkflowDetail(detailContextVersion.value, id); }
+    try { detail.value = await getWorkflowDetail(id); }
     catch (failure) { detail.value = undefined; detailError.value = `处理已提交，详情读取失败：${errorMessage(failure)}`; }
     await reload();
   } catch (failure) { actionError.value = errorMessage(failure); actionConflict.value = isConflict(failure); }
@@ -164,14 +158,13 @@ onBeforeUnmount(() => { disposed = true; generation++; detailGeneration++; group
 </script>
 
 <template>
-  <ErpPageShell title="审批中心" description="当前车间的审批任务、发起记录与流程定义">
-    <NAlert v-if="error" type="error" role="alert">{{ error }} <NButton text :disabled="saving" @click="reload">刷新上下文与数据</NButton></NAlert>
+  <ErpPageShell title="审批中心" description="按角色权限查看审批任务、发起记录与流程定义">
+    <NAlert v-if="error" type="error" role="alert">{{ error }} <NButton text :disabled="saving" @click="reload">刷新权限与数据</NButton></NAlert>
     <NAlert v-if="notice" type="success" closable @close="notice = ''">{{ notice }}</NAlert>
-    <NAlert v-if="!loading && !context?.workshopId" type="info">请先选择业务车间。<NButton text @click="router.push('/system/workspace')">前往车间工作台</NButton></NAlert>
-    <section v-if="context?.workshopId && tabs.length" class="workflow-card">
+    <section v-if="tabs.length" class="workflow-card">
       <NTabs :value="active" type="line" :animated="false" @update:value="changeTab">
         <NTabPane v-for="tab in tabs" :key="tab.name" :name="tab.name" :tab="tab.label" :disabled="saving || definitionOpen || actionOpen">
-          <ErpActionToolbar><NButton v-if="tab.name === 'definitions' && can('wf:definition:manage')" type="primary" :disabled="loading || saving" @click="openDefinition()">新增流程定义</NButton><NButton :loading="loading" :disabled="saving" @click="reload">刷新</NButton><template #end>{{ context?.workshopName }}</template></ErpActionToolbar>
+          <ErpActionToolbar><NButton v-if="tab.name === 'definitions' && can('wf:definition:manage')" type="primary" :disabled="loading || saving" @click="openDefinition()">新增流程定义</NButton><NButton :loading="loading" :disabled="saving" @click="reload">刷新</NButton></ErpActionToolbar>
           <form class="workflow-search" @submit.prevent="search"><label for="workflow-query">{{ tab.name === 'definitions' ? '流程名称 / 业务类型' : '单据摘要' }}</label><NInput id="workflow-query" v-model:value="query" :maxlength="active === 'definitions' ? 80 : 200" clearable placeholder="输入查询条件" :disabled="loading || saving" /><NButton attr-type="submit" :loading="loading" :disabled="saving">查询</NButton></form>
           <template v-if="tab.name === 'definitions'"><ErpDataTable v-if="definitionRows.length" height="100%" :rows="definitionRows" :columns="definitionColumns" :loading="loading" table-id="workflow-definitions"><template #actions="{ row }"><NButton v-if="can('wf:definition:manage')" size="small" :disabled="saving" @click="openDefinition(row as WorkflowDefinition)">编辑新修订</NButton><span v-else>仅可查看</span></template></ErpDataTable><ErpEmptyState v-else :message="loading ? '正在加载流程定义' : '尚未配置流程定义'" /></template>
           <template v-else-if="tab.name === 'started'"><ErpDataTable v-if="instanceRows.length" height="100%" :rows="instanceRows" :columns="instanceColumns" :loading="loading" table-id="workflow-started"><template #actions="{ row }"><NButton size="small" :disabled="saving" @click="openDetail((row as WorkflowInstance).id)">查看详情</NButton></template></ErpDataTable><ErpEmptyState v-else :message="loading ? '正在加载发起记录' : '尚无我发起的审批；请从对应业务单据提交'" /></template>
@@ -180,7 +173,7 @@ onBeforeUnmount(() => { disposed = true; generation++; detailGeneration++; group
         </NTabPane>
       </NTabs>
     </section>
-    <ErpEmptyState v-else-if="!loading && context?.workshopId" message="暂无审批访问权限，请联系管理员" />
+    <ErpEmptyState v-else-if="!loading" message="暂无审批访问权限，请联系管理员" />
 
     <NModal :show="definitionOpen" preset="card" class="workflow-definition-dialog" :title="editedDefinition ? '编辑流程新修订' : '新增流程定义'" :mask-closable="!saving" :closable="!saving" :close-on-esc="!saving" @close="closeDefinition" @update:show="(value) => { if (!value) closeDefinition(); }">
       <NAlert v-if="definitionError" type="error" role="alert">{{ definitionError }} <NButton v-if="definitionConflict" text :disabled="saving" @click="refreshConflict">关闭并刷新</NButton></NAlert>

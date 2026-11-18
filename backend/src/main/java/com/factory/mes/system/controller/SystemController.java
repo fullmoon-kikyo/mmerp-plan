@@ -19,15 +19,10 @@ public class SystemController {
     @PostMapping("/auth/logout") public ApiResponse<Void> logout(){service.logout();return ApiResponse.ok(null);}
     @GetMapping("/auth/user") public ApiResponse<SystemUser> user(){return ApiResponse.ok(service.user());}
     @GetMapping("/auth/codes") public ApiResponse<List<String>> codes(){return ApiResponse.ok(service.codes());}
-    @GetMapping("/context") public ApiResponse<SessionContext> context(){return ApiResponse.ok(service.context());}
-    @PostMapping("/context/switch") public ApiResponse<SessionContext> switchWorkshop(@Valid @RequestBody SwitchWorkshop input){return ApiResponse.ok(service.switchWorkshop(input));}
-    @GetMapping("/workspace") public ApiResponse<Workspace> workspace(@RequestHeader("X-Workshop-Context-Version") @Min(0) int version){return ApiResponse.ok(service.workspace(version));}
-    @GetMapping("/workshops") public ApiResponse<List<Workshop>> workshops(){return ApiResponse.ok(service.workshops());}
-    @PostMapping("/workshops") public ApiResponse<Workshop> createWorkshop(@Valid @RequestBody CreateWorkshop input){return ApiResponse.ok(service.createWorkshop(input));}
+    @GetMapping("/workspace") public ApiResponse<Workspace> workspace(){return ApiResponse.ok(service.workspace());}
     @GetMapping("/users") public ApiResponse<UserPage> users(@RequestParam(defaultValue="") @Size(max=80) String query,
             @RequestParam(defaultValue="1") @Min(1) int page,@RequestParam(defaultValue="20") @Min(1) @Max(100) int pageSize){return ApiResponse.ok(service.users(query,page,pageSize));}
     @PostMapping("/users") public ApiResponse<UserView> createUser(@Valid @RequestBody CreateUser input){return ApiResponse.ok(service.createUser(input));}
-    @PostMapping("/users/{id}/workshops") public ApiResponse<UserView> grant(@io.swagger.v3.oas.annotations.Parameter(schema=@io.swagger.v3.oas.annotations.media.Schema(type="string",pattern="^[1-9][0-9]*$")) @PathVariable @Min(1) long id,@Valid @RequestBody GrantWorkshops input){return ApiResponse.ok(service.grantWorkshops(id,input));}
     @GetMapping("/audit") public ApiResponse<AuditPage> audit(@RequestParam(defaultValue="1") @Min(1) int page,
             @RequestParam(defaultValue="20") @Min(1) @Max(100) int pageSize){return ApiResponse.ok(service.audits(page,pageSize));}
 }

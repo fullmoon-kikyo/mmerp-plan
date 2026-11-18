@@ -21,6 +21,7 @@ export const useAuthStore = defineStore('auth', () => {
   const router = useRouter();
 
   const loginLoading = ref(false);
+  let sessionGeneration = 0, permissionGeneration = 0;
 
   /**
    * 异步处理登录操作
@@ -34,10 +35,13 @@ export const useAuthStore = defineStore('auth', () => {
   ) {
     // 异步处理用户登录操作并获取 accessToken
     let userInfo: null | UserInfo = null;
+    const generation = ++sessionGeneration; permissionGeneration++;
     try {
       loginLoading.value = true;
       const { accessToken } = await loginApi({ username: String(params.username ?? ''), password: String(params.password ?? '') }, mode);
 
+      // A newer login/logout makes this response obsolete.
+      if (generation !== sessionGeneration) return { userInfo: null };
       // 如果成功获取到 accessToken
       if (accessToken) {
         accessStore.$reset();
@@ -53,6 +57,7 @@ export const useAuthStore = defineStore('auth', () => {
           getAccessCodesApi(),
         ]);
 
+        if (generation !== sessionGeneration || accessStore.accessToken !== accessToken) return { userInfo: null };
         userInfo = fetchUserInfoResult;
 
         userStore.setUserInfo(userInfo);
@@ -77,7 +82,7 @@ export const useAuthStore = defineStore('auth', () => {
         }
       }
     } finally {
-      loginLoading.value = false;
+      if (generation === sessionGeneration) loginLoading.value = false;
     }
 
     return {
@@ -86,13 +91,14 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function logout(redirect: boolean = true) {
-    const mode = getAuthMode();
+    const mode = getAuthMode(), generation = ++sessionGeneration; permissionGeneration++;
     technicalListStateCache.clear();
     try {
       await logoutApi();
     } catch {
       // 不做任何处理
     }
+    if (generation !== sessionGeneration) return;
     resetAllStores();
     accessStore.setLoginExpired(false);
 
@@ -108,9 +114,40 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function fetchUserInfo() {
+    const token = accessStore.accessToken, mode = getAuthMode(), generation = sessionGeneration;
     const userInfo = await getUserInfoApi();
-    userStore.setUserInfo(userInfo);
+    if (generation === sessionGeneration && token === accessStore.accessToken && mode === getAuthMode()) userStore.setUserInfo(userInfo);
     return userInfo;
+  }
+
+  /** Read current role permissions and replace obsolete menus/routes in this login. */
+  async function refreshPermissions() {
+    const token = accessStore.accessToken, mode = getAuthMode(), session = sessionGeneration;
+    if (!token) return;
+    const generation = ++permissionGeneration;
+    const isCurrent = () => generation === permissionGeneration && session === sessionGeneration
+      && token === accessStore.accessToken && mode === getAuthMode();
+    const [userInfo, codes] = await Promise.all([getUserInfoApi(), getAccessCodesApi()]);
+    if (!isCurrent()) return;
+    const roles = [...(userInfo.roles ?? [])].sort();
+    const previous = [...(userStore.userInfo?.roles ?? [])].sort();
+    const changed = roles.join('|') !== previous.join('|');
+    let generated: Awaited<ReturnType<typeof import('#/router/access')['generateAccess']>>;
+    if (changed && accessStore.isAccessChecked) {
+      const [{ generateAccess }, { accessRoutes }] = await Promise.all([import('#/router/access'), import('#/router/routes')]);
+      if (!isCurrent()) return;
+      generated = await generateAccess({ roles, router, routes: accessRoutes }, isCurrent);
+      if (!isCurrent() || !generated) return;
+    }
+    userStore.setUserInfo(userInfo); accessStore.setAccessCodes(codes);
+    if (generated) {
+      accessStore.setAccessMenus(generated.accessibleMenus); accessStore.setAccessRoutes(generated.accessibleRoutes);
+      const current = router.currentRoute.value;
+      const target = current.name && router.hasRoute(current.name) ? current.fullPath : userInfo.homePath || '/system/workspace';
+      await router.replace({ path: target, force: true });
+      if (!isCurrent()) return;
+    }
+    return { userInfo, codes };
   }
 
   function $reset() {
@@ -122,6 +159,7 @@ export const useAuthStore = defineStore('auth', () => {
     $reset,
     authLogin,
     fetchUserInfo,
+    refreshPermissions,
     loginLoading,
     logout,
   };

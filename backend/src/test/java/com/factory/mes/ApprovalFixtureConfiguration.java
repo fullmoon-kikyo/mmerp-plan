@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @TestConfiguration
 public class ApprovalFixtureConfiguration {
  @Bean @DependsOn("flywayInitializer") FixtureCallback fixtureCallback(JdbcTemplate jdbc){
-  jdbc.execute("CREATE TABLE IF NOT EXISTS wf_business_test_fixture(id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,workshop_id BIGINT NOT NULL,status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',version INTEGER NOT NULL DEFAULT 0,publications INTEGER NOT NULL DEFAULT 0)");return new FixtureCallback(jdbc);
+  jdbc.execute("CREATE TABLE IF NOT EXISTS wf_business_test_fixture(id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',version INTEGER NOT NULL DEFAULT 0,publications INTEGER NOT NULL DEFAULT 0)");return new FixtureCallback(jdbc);
  }
  public static class FixtureCallback implements ApprovalCallbackHandler {
   private final JdbcTemplate jdbc;
@@ -29,14 +29,14 @@ public class ApprovalFixtureConfiguration {
   FixtureCallback(JdbcTemplate jdbc){this.jdbc=jdbc;}
   @Override public String getBusinessType(){return "TEST_APPROVAL";}
   @Override public void validateSubmission(Long id,WfInstance instance){
-   var rows=jdbc.queryForList("SELECT * FROM wf_business_test_fixture WHERE id=? AND workshop_id=? AND version=? AND status='IN_REVIEW'",id,instance.workshopId(),instance.businessVersion());
+   var rows=jdbc.queryForList("SELECT * FROM wf_business_test_fixture WHERE id=? AND version=? AND status='IN_REVIEW'",id,instance.businessVersion());
    if(rows.size()!=1)throw new BusinessException(HttpStatus.CONFLICT,"测试单据不满足提交条件");
   }
   @Override public void onApprovalPass(Long id,WfInstance instance){
-   if(jdbc.update("UPDATE wf_business_test_fixture SET status='PUBLISHED',publications=publications+1,version=version+1 WHERE id=? AND workshop_id=? AND version=? AND status='IN_REVIEW'",id,instance.workshopId(),instance.businessVersion())!=1)throw new BusinessException(HttpStatus.CONFLICT,"测试发布就绪检查失败");
+   if(jdbc.update("UPDATE wf_business_test_fixture SET status='PUBLISHED',publications=publications+1,version=version+1 WHERE id=? AND version=? AND status='IN_REVIEW'",id,instance.businessVersion())!=1)throw new BusinessException(HttpStatus.CONFLICT,"测试发布就绪检查失败");
    if(fail.get())throw new IllegalStateException("controlled approval callback failure");
   }
-  @Override public void onApprovalReject(Long id,WfInstance instance,String reason){jdbc.update("UPDATE wf_business_test_fixture SET status='REJECTED',version=version+1 WHERE id=? AND workshop_id=?",id,instance.workshopId());}
+  @Override public void onApprovalReject(Long id,WfInstance instance,String reason){jdbc.update("UPDATE wf_business_test_fixture SET status='REJECTED',version=version+1 WHERE id=?",id);}
  }
  @TestComponent @RestController @Hidden
  public static class FixtureStartEndpoint {

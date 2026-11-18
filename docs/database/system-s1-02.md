@@ -1,5 +1,8 @@
 # S1-02 系统管理数据字典
 
+> 现行范围更新（2026-11-18）：负责人取消多车间，依据 [ADR-030](../adr/ADR-030-role-only-access.md)。以下保留 V5 系统管理 的历史结构说明；其中车间授权、当前车间和范围过滤不再是当前运行规则。已执行 V1～V7 不改写，本轮使用新增 V8__role_only_access.sql 与 V9__guard_workflow_definition_lineage.sql。原验收只证明历史版本，现行验证见[角色访问调整](../acceptance/role-only-access.md)。
+
+
 2026-11-15。依据[已确认领域规则](../domain/system-administration.md)及[复用映射](../reference/system-foundation-reuse.md)。新增 V5，不修改已执行 V1～V4。
 
 | 表/变更 | 关键字段 | 约束和用途 |
@@ -19,3 +22,7 @@
 V5 内置一条非凭证的 app.name，创建人为 null 表示迁移默认值；不初始化真实部门、人员或岗位角色。初始管理员仍沿用 S1-01 的受控初始化，其权限不依赖可编辑角色，避免管理入口被锁出。
 
 角色授权不把部门/角色范围映成车间范围，所有车间读取继续使用 sys_user_workshop + sys_session_context。权限每请求查询数据库，无额外权限缓存。对角色/参数使用分页 SQL 和独立总数查询；部门树/权限目录/角色选择项作为参考集合读取。
+
+## V8 后的权限与部门
+
+正式功能访问按有效角色权限并集，每请求从 PostgreSQL 读取；角色授权不再与任何车间集合相交。部门仍为单一组织归属，其树/唯一性/引用保护和 expectedVersion 规则保持。移除过时 sys:workshop:* 权限关联，保留角色其他能力及角色/部门变更审计，不根据旧车间授权扩大当前权限。

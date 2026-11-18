@@ -132,22 +132,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/system/workshops": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["workshops"];
-        put?: never;
-        post: operations["createWorkshop"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/system/users": {
         parameters: {
             query?: never;
@@ -158,22 +142,6 @@ export interface paths {
         get: operations["users"];
         put?: never;
         post: operations["createUser"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/system/users/{id}/workshops": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["grant"];
         delete?: never;
         options?: never;
         head?: never;
@@ -254,22 +222,6 @@ export interface paths {
         get: operations["departments"];
         put?: never;
         post: operations["createDepartment"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/system/context/switch": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["switchWorkshop"];
         delete?: never;
         options?: never;
         head?: never;
@@ -492,22 +444,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["permissions"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/system/context": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["context"];
         put?: never;
         post?: never;
         delete?: never;
@@ -770,25 +706,10 @@ export interface components {
             title: string;
             description?: string;
         };
-        CreateWorkshop: {
-            name: string;
-        };
-        ApiResponseWorkshop: {
-            /** Format: int32 */
-            code?: number;
-            message?: string;
-            data?: components["schemas"]["Workshop"];
-            requestId?: string;
-        };
-        Workshop: {
-            id?: string;
-            name?: string;
-        };
         CreateUser: {
             username: string;
             displayName: string;
             password: string;
-            workshopIds: string[];
         };
         ApiResponseUserView: {
             /** Format: int32 */
@@ -801,14 +722,10 @@ export interface components {
             id?: string;
             username?: string;
             displayName?: string;
-            workshopIds?: string[];
             roleIds?: string[];
             departmentId?: string;
             /** Format: int32 */
             version?: number;
-        };
-        GrantWorkshops: {
-            workshopIds: string[];
         };
         RoleAssignment: {
             roleIds: string[];
@@ -819,25 +736,6 @@ export interface components {
             departmentId?: string | null;
             /** Format: int32 */
             expectedVersion: number;
-        };
-        SwitchWorkshop: {
-            workshopId: string;
-            /** Format: int32 */
-            expectedVersion: number;
-        };
-        ApiResponseSessionContext: {
-            /** Format: int32 */
-            code?: number;
-            message?: string;
-            data?: components["schemas"]["SessionContext"];
-            requestId?: string;
-        };
-        SessionContext: {
-            workshopId?: string;
-            workshopName?: string;
-            /** Format: int32 */
-            version?: number;
-            workshops?: components["schemas"]["Workshop"][];
         };
         ApiResponseVoid: {
             /** Format: int32 */
@@ -1070,17 +968,6 @@ export interface components {
         Workspace: {
             userId?: string;
             username?: string;
-            workshopId?: string;
-            workshopName?: string;
-            /** Format: int32 */
-            contextVersion?: number;
-        };
-        ApiResponseListWorkshop: {
-            /** Format: int32 */
-            code?: number;
-            message?: string;
-            data?: components["schemas"]["Workshop"][];
-            requestId?: string;
         };
         ApiResponseUserPage: {
             /** Format: int32 */
@@ -1206,8 +1093,6 @@ export interface components {
             actorName?: string;
             action?: string;
             subjectUsername?: string;
-            fromWorkshop?: string;
-            toWorkshop?: string;
             /** Format: date-time */
             occurredAt?: string;
             targetType?: string;
@@ -1252,9 +1137,7 @@ export interface operations {
     revise: {
         parameters: {
             query?: never;
-            header: {
-                "X-Workshop-Context-Version": number;
-            };
+            header?: never;
             path: {
                 id: string;
             };
@@ -1478,9 +1361,7 @@ export interface operations {
     act: {
         parameters: {
             query?: never;
-            header: {
-                "X-Workshop-Context-Version": number;
-            };
+            header?: never;
             path: {
                 id: string;
             };
@@ -1510,9 +1391,7 @@ export interface operations {
                 page?: number;
                 pageSize?: number;
             };
-            header: {
-                "X-Workshop-Context-Version": number;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -1532,9 +1411,7 @@ export interface operations {
     create: {
         parameters: {
             query?: never;
-            header: {
-                "X-Workshop-Context-Version": number;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -1606,50 +1483,6 @@ export interface operations {
             };
         };
     };
-    workshops: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponseListWorkshop"];
-                };
-            };
-        };
-    };
-    createWorkshop: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateWorkshop"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponseWorkshop"];
-                };
-            };
-        };
-    };
     users: {
         parameters: {
             query?: {
@@ -1684,32 +1517,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CreateUser"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponseUserView"];
-                };
-            };
-        };
-    };
-    grant: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GrantWorkshops"];
             };
         };
         responses: {
@@ -1908,30 +1715,6 @@ export interface operations {
             };
         };
     };
-    switchWorkshop: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SwitchWorkshop"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponseSessionContext"];
-                };
-            };
-        };
-    };
     logout: {
         parameters: {
             query?: never;
@@ -2028,9 +1811,7 @@ export interface operations {
                 page?: number;
                 pageSize?: number;
             };
-            header: {
-                "X-Workshop-Context-Version": number;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -2052,9 +1833,7 @@ export interface operations {
             query: {
                 businessType: string;
             };
-            header: {
-                "X-Workshop-Context-Version": number;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -2078,9 +1857,7 @@ export interface operations {
                 page?: number;
                 pageSize?: number;
             };
-            header: {
-                "X-Workshop-Context-Version": number;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -2100,9 +1877,7 @@ export interface operations {
     detail_1: {
         parameters: {
             query?: never;
-            header: {
-                "X-Workshop-Context-Version": number;
-            };
+            header?: never;
             path: {
                 id: string;
             };
@@ -2126,9 +1901,7 @@ export interface operations {
             query?: {
                 query?: string;
             };
-            header: {
-                "X-Workshop-Context-Version": number;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -2170,9 +1943,7 @@ export interface operations {
     workspace: {
         parameters: {
             query?: never;
-            header: {
-                "X-Workshop-Context-Version": number;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -2253,26 +2024,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponseListPermission"];
-                };
-            };
-        };
-    };
-    context: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiResponseSessionContext"];
                 };
             };
         };

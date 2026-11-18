@@ -1,0 +1,349 @@
+{
+  "date": "2026-11-18",
+  "timezone": "Asia/Shanghai",
+  "scope": "Remove formal multi-workshop; role-based menu/page/action/API access; retain approval participant/assignee semantics",
+  "approval_source": "Project owner explicitly requested this change in conversation",
+  "adr": "docs/adr/ADR-030-role-only-access.md",
+  "backend": {
+    "command": "bash scripts/stack.sh build -> bash scripts/check.sh backend",
+    "tests": 56,
+    "suites": [
+      {
+        "name": "com.factory.mes.ArchitectureTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.factory.mes.CredentialRedactionTest",
+        "tests": 1,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.factory.mes.SystemPasswordTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.factory.mes.TechnicalIntegrationTest",
+        "tests": 48,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "result": "passed",
+    "log": ".local/role-only/stack-build-final.log"
+  },
+  "frontend": {
+    "command": "bash scripts/stack.sh build -> bash scripts/check.sh frontend",
+    "result": "passed",
+    "unit": 21,
+    "form": 20,
+    "dom": 10,
+    "total": 51,
+    "application_typecheck": "passed",
+    "form_typecheck": "passed",
+    "openapi_consistency": "passed",
+    "production_build": "passed",
+    "log": ".local/role-only/stack-build-final.log"
+  },
+  "browser_regression": {
+    "command": "bash scripts/check.sh e2e",
+    "result": "passed",
+    "default_suite": 24,
+    "table_suite": 3,
+    "single_command_all_passed": true,
+    "log": ".local/role-only/e2e.log"
+  },
+  "https_browser": {
+    "url": "https://localhost:18443/",
+    "system": {
+      "passed": true,
+      "stage": "complete",
+      "actual_api": true,
+      "removed_workshop_controls": true,
+      "administrator_create_without_workshop": true,
+      "login_immediately_usable_without_workshop": true,
+      "plain_login_cannot_open_management_route": true,
+      "read_role_displays_accounts_without_create_or_audit": true,
+      "role_revocation_hides_contents_and_menu_after_refresh": true,
+      "revoked_route_cannot_display_management": true,
+      "desktop_layouts": [
+        {
+          "width": 1920,
+          "height": 1080,
+          "document_width": 1920,
+          "footer_top": 1006,
+          "footer_bottom": 1067,
+          "table_bottom": 998.765625
+        },
+        {
+          "width": 1440,
+          "height": 900,
+          "document_width": 1440,
+          "footer_top": 826,
+          "footer_bottom": 887,
+          "table_bottom": 818.765625
+        },
+        {
+          "width": 1366,
+          "height": 768,
+          "document_width": 1366,
+          "footer_top": 694,
+          "footer_bottom": 755,
+          "table_bottom": 686.765625
+        }
+      ],
+      "external_requests": 0,
+      "page_errors": 0,
+      "removed_endpoint_calls": 0
+    },
+    "workflow": {
+      "passed": true,
+      "stage": "complete",
+      "real_role_reference_and_definition_revision": true,
+      "empty_workflow_pages_without_fake_business": true,
+      "approver_task_access_without_definition_management": true,
+      "desktop_layouts": [
+        {
+          "width": 1920,
+          "height": 1080,
+          "document_width": 1920,
+          "footer_top": 1006,
+          "footer_bottom": 1067,
+          "table_bottom": 998.390625
+        },
+        {
+          "width": 1440,
+          "height": 900,
+          "document_width": 1440,
+          "footer_top": 826,
+          "footer_bottom": 887,
+          "table_bottom": 818.390625
+        },
+        {
+          "width": 1366,
+          "height": 768,
+          "document_width": 1366,
+          "footer_top": 694,
+          "footer_bottom": 755,
+          "table_bottom": 686.390625
+        }
+      ],
+      "external_requests": 0,
+      "page_errors": 0,
+      "no_business_instance_created": true,
+      "task_actions_not_exercised_in_browser": true
+    },
+    "administration": {
+      "passed": true,
+      "stage": "complete",
+      "department_parent_and_child": true,
+      "role_and_department_assigned": true,
+      "system_name_consumed_after_reload": true,
+      "delegated_role_read_without_write": true,
+      "desktop_layouts": [
+        {
+          "width": 1920,
+          "height": 1080,
+          "document_width": 1920,
+          "footer_bottom": 1067,
+          "footer_top": 1006,
+          "table_bottom": 998.390625
+        },
+        {
+          "width": 1440,
+          "height": 900,
+          "document_width": 1440,
+          "footer_bottom": 887,
+          "footer_top": 826,
+          "table_bottom": 818.390625
+        },
+        {
+          "width": 1366,
+          "height": 768,
+          "document_width": 1366,
+          "footer_bottom": 755,
+          "footer_top": 694,
+          "table_bottom": 686.390625
+        }
+      ],
+      "external_requests": 0,
+      "page_errors": 0,
+      "system_name_restored": true
+    },
+    "action_ui": {
+      "passed": true,
+      "stage": "complete",
+      "synthetic_workflow_api": true,
+      "backend_transaction_test": false,
+      "retry_preserves_opinion_and_idempotency_key": true,
+      "transfer_uses_frozen_member_id": true,
+      "conflict_requires_refresh_without_replay": true,
+      "external_requests": 0,
+      "page_errors": 0,
+      "reject_requires_comment_before_network": true
+    },
+    "action_ui_scope": "Explicit synthetic workflow responses exercise actual UI; backend transaction correctness comes from real PostgreSQL integration tests, not this browser script",
+    "evidence_root": ".local/role-only"
+  },
+  "database": {
+    "migrations": [
+      "V8__role_only_access.sql",
+      "V9__guard_workflow_definition_lineage.sql"
+    ],
+    "sha256": {
+      "V8__role_only_access.sql": "2b6eb8916e3e84801aefb83e2aec9600d0e6855fc51c098e27affb80c0ba0255",
+      "V9__guard_workflow_definition_lineage.sql": "fa13d63c6b670a3ce07ba3cc7534b71d70958aabe5a2ade48ad80515853e54c0"
+    },
+    "historical_v1_v7_unchanged": true,
+    "empty_database": "passed",
+    "upgrade_v3": "passed",
+    "upgrade_v7": "passed",
+    "legacy_facts_and_snapshots": "preserved in real database regressions",
+    "legacy_start_hash_retry": "passed",
+    "ambiguous_lineage": "V9 rejects; grouped V7->V9 migration rolls back V8 as well",
+    "conflicts": [
+      "duplicate revisions",
+      "multiple enabled definitions",
+      "instance/record request keys",
+      "active business record",
+      "disjoint legacy definition lineages"
+    ],
+    "source_development_database_observed_version": 9,
+    "https_database_observed_version": 9,
+    "new_workflow_workshop_fields": "NULL; never used as runtime authorization",
+    "legacy_tables": "retained as history; formal services do not read session/workshop/grant tables"
+  },
+  "quality_gate_9_dependency_license": {
+    "status": "not_rerun",
+    "reason": "No dependency, lockfile, base-image digest or upstream-source import changes. Application code images were repackaged using unchanged dependency/base definitions. Retain prior findings; do not claim closed.",
+    "historical_reference": "docs/security/dependency-review.md"
+  },
+  "build": {
+    "command": "bash scripts/stack.sh build",
+    "result": "passed",
+    "source_tool_output_receipts_match": true,
+    "deployed_images_match_manifest": true,
+    "manifest_sha256": "7ad7207ebd727a831b7908d09bb7d72fead8145d2783a1e7e66507626b96e79d",
+    "git_commit_at_build": "bace77b1ec59fcec1e96fba212cec4b53bb3c94e",
+    "worktree_dirty_at_build": true
+  },
+  "local_runtime": {
+    "deployment_command": "bash scripts/stack.sh up",
+    "result": "passed",
+    "formal_login_workspace_retired_codes": "actual HTTPS API verified",
+    "formal_url": "https://localhost:18443/#/auth/system-login",
+    "first_admin": "Created only because HTTPS identity DB was empty; local-admin initialized using existing ignored private file, temporary container file removed",
+    "independent_databases": true,
+    "source_verification_backend": "stopped after V9 startup check",
+    "source_verification_infrastructure": "stopped, restoring initial stopped state",
+    "temporary_frontend_ports": "Playwright-managed 5888/5897 stopped; no preview5892 opened",
+    "unrelated_services": "unchanged"
+  },
+  "backups": {
+    "local_before_upgrade": ".local/role-only/local-before-v8.dump",
+    "https_before_upgrade": ".local/role-only/stack-before-update.dump",
+    "private_files": true,
+    "restore_drill": "not rerun; this change verified migration preservation/rollback, not a full backup recovery exercise"
+  },
+  "codegraph": {
+    "commands": [
+      "bash scripts/codegraph.sh explore SystemService WorkflowService SystemQueryService",
+      "bash scripts/codegraph.sh sync",
+      "python3 scripts/verify-p0-graph.py"
+    ],
+    "technical_route_count": 9,
+    "scope": "CLI route/direct-call checks only; no repeat MCP/dynamic SQL proof",
+    "logs": [
+      ".local/role-only-graph-before.log",
+      ".local/role-only/codegraph-sync.log",
+      ".local/role-only/codegraph-technical.log"
+    ]
+  },
+  "review": {
+    "worktrees": [
+      "agent/role-only-docs",
+      "agent/role-only-tests",
+      "agent/role-only-ui"
+    ],
+    "integration": "Root applied reviewed independent patches without committing main",
+    "found_and_resolved": "Legacy enabled-lower-revision ambiguity; added immutable follow-up V9 and grouped migration regression; empty-authority menus fixed and tested"
+  },
+  "earlier_failures_retained": [
+    "Initial production compile overloaded mapper reference ambiguity; renamed row mapping methods and compilation passed",
+    "First integrated test compile still used CreateUser workshop argument in credential-redaction test; fixed then full suite passed",
+    "docker cp into read-only container tmp mount failed; used stdin to private tmpfs file and controlled initializer; temporary file deleted"
+  ],
+  "limitations": [
+    "No production deployment or external server validation",
+    "No regenerated offline delivery bundle; existing 19443 package remains historical",
+    "Real BOM/order approval callbacks remain outside current module scope"
+  ],
+  "file_changes": [
+    "AGENTS.md",
+    "README.md",
+    "backend/src/main/java/com/factory/mes/system/SystemQueryService.java",
+    "backend/src/main/java/com/factory/mes/system/application/SystemPermissions.java",
+    "backend/src/main/java/com/factory/mes/system/application/SystemService.java",
+    "backend/src/main/java/com/factory/mes/system/controller/SystemController.java",
+    "backend/src/main/java/com/factory/mes/system/dto/SystemDtos.java",
+    "backend/src/main/java/com/factory/mes/system/infrastructure/SystemRepository.java",
+    "backend/src/main/java/com/factory/mes/workflow/WorkflowQueryService.java",
+    "backend/src/main/java/com/factory/mes/workflow/application/WorkflowService.java",
+    "backend/src/main/java/com/factory/mes/workflow/contract/WfInstance.java",
+    "backend/src/main/java/com/factory/mes/workflow/controller/WorkflowController.java",
+    "backend/src/main/java/com/factory/mes/workflow/dto/WorkflowDtos.java",
+    "backend/src/main/java/com/factory/mes/workflow/infrastructure/WorkflowRepository.java",
+    "backend/src/main/resources/application.yaml",
+    "backend/src/main/resources/db/migration/V8__role_only_access.sql",
+    "backend/src/main/resources/db/migration/V9__guard_workflow_definition_lineage.sql",
+    "backend/src/test/java/com/factory/mes/ApprovalFixtureConfiguration.java",
+    "backend/src/test/java/com/factory/mes/SystemPasswordTest.java",
+    "backend/src/test/java/com/factory/mes/TechnicalIntegrationTest.java",
+    "docs/acceptance/role-only-access-results.json",
+    "docs/acceptance/role-only-access.md",
+    "docs/adr/ADR-030-role-only-access.md",
+    "docs/api/openapi.json",
+    "docs/api/system-s1-01.md",
+    "docs/api/system-s1-02.md",
+    "docs/api/workflow-s1-03.md",
+    "docs/architecture/development-plan.md",
+    "docs/architecture/overall-plan-v3.3.md",
+    "docs/database/system-s1-01.md",
+    "docs/database/system-s1-02.md",
+    "docs/database/workflow-s1-03.md",
+    "docs/deployment/system-local.md",
+    "docs/domain/system-administration.md",
+    "docs/domain/system.md",
+    "docs/domain/workflow.md",
+    "docs/reference/system-foundation-reuse.md",
+    "frontend/apps/web-naive/src/api/generated/schema.ts",
+    "frontend/apps/web-naive/src/api/system.ts",
+    "frontend/apps/web-naive/src/api/workflow.ts",
+    "frontend/apps/web-naive/src/router/access.ts",
+    "frontend/apps/web-naive/src/router/routes/modules/system.ts",
+    "frontend/apps/web-naive/src/store/auth.spec.ts",
+    "frontend/apps/web-naive/src/store/auth.ts",
+    "frontend/apps/web-naive/src/views/system/administration.vue",
+    "frontend/apps/web-naive/src/views/system/index.vue",
+    "frontend/apps/web-naive/src/views/workflow/index.vue",
+    "frontend/tests/smoke/system-administration.mjs",
+    "frontend/tests/smoke/system-workflow.mjs",
+    "frontend/tests/smoke/workflow-actions.mjs",
+    "frontend/tests/smoke/workflow-center.mjs"
+  ],
+  "documentation_checks": {
+    "changed_json_valid": 2,
+    "relative_links": 103,
+    "broken_links": 0,
+    "git_diff_check": "passed",
+    "local_credentials_excluded": true
+  }
+}

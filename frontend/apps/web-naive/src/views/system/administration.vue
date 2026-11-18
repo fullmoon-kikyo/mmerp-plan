@@ -2,8 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { NAlert, NButton, NCheckbox, NCheckboxGroup, NForm, NFormItem, NInput, NInputNumber, NModal, NSelect, NSwitch, NTabPane, NTabs, NTag, NTreeSelect } from 'naive-ui';
 import { updatePreferences } from '@vben/preferences';
-import { useAccessStore, useUserStore } from '@vben/stores';
-import { getAccessCodesApi } from '#/api/core/auth';
+import { useAccessStore } from '@vben/stores';
+import { useAuthStore } from '#/store';
 import { getSystemUsers } from '#/api/system';
 import { ApiError } from '#/api/client';
 import type { SystemUserView } from '#/api/system';
@@ -15,9 +15,9 @@ import ErpDataTable from '#/components/erp/ErpDataTable.vue';
 import ErpEmptyState from '#/components/erp/ErpEmptyState.vue';
 import ErpPaginationBar from '#/components/erp/ErpPaginationBar.vue';
 
+const auth = useAuthStore();
 const access = useAccessStore();
-const administrator = computed(() => useUserStore().userInfo?.roles?.includes('system-admin') ?? false);
-const can = (code: string) => administrator.value || access.accessCodes.includes(code);
+const can = (code: string) => access.accessCodes.includes(code);
 const tabs = computed(() => [
   { name: 'departments', label: '部门管理', visible: can('sys:dept:read') },
   { name: 'roles', label: '角色权限', visible: can('sys:role:read') },
@@ -34,7 +34,7 @@ const editedId = ref<string>(), expectedVersion = ref(0), name = ref(''), key = 
 const parentId = ref<string | null>(null), sortOrder = ref<number | null>(0), enabled = ref(true), selectedPermissions = ref<string[]>([]), selectedRoles = ref<string[]>([]);
 const selectedUser = ref<SystemUserView>();
 const removal = ref<{ kind: 'department' | 'role' | 'setting'; id: string; name: string; version: number }>();
-let generation = 0;
+let generation = 0, disposed = false;
 const departmentColumns = [{ field: 'hierarchyName', title: '部门名称', minWidth: 200 }, { field: 'parentName', title: '上级部门', minWidth: 200 }, { field: 'sortOrder', title: '排序', width: 100 }, { field: 'actions', title: '操作', width: 170, fixed: 'right' as const, slots: { default: 'actions' } }];
 const roleColumns = [{ field: 'name', title: '角色名称', minWidth: 160 }, { field: 'roleKey', title: '角色编码', minWidth: 170 }, { field: 'statusName', title: '状态', width: 100 }, { field: 'permissionCount', title: '权限数', width: 100 }, { field: 'actions', title: '操作', width: 170, fixed: 'right' as const, slots: { default: 'actions' } }];
 const settingColumns = [{ field: 'name', title: '参数名称', minWidth: 170 }, { field: 'settingKey', title: '参数键名', minWidth: 190 }, { field: 'value', title: '参数值', minWidth: 240 }, { field: 'kindName', title: '类型', width: 100 }, { field: 'actions', title: '操作', width: 170, fixed: 'right' as const, slots: { default: 'actions' } }];
@@ -79,11 +79,11 @@ const departmentOptions = computed(() => {
 const title = computed(() => dialog.value === 'role' ? `${editedId.value ? '编辑' : '新增'}角色` : dialog.value === 'department' ? `${editedId.value ? '编辑' : '新增'}部门` : dialog.value === 'setting' ? `${editedId.value ? '编辑' : '新增'}参数` : dialog.value === 'user-roles' ? `分配角色 · ${selectedUser.value?.username ?? ''}` : `归属部门 · ${selectedUser.value?.username ?? ''}`);
 const failureMessage = (failure: unknown) => failure instanceof Error ? failure.message : '请求失败，请稍后重试';
 async function reload() {
+  if (disposed) return;
   const epoch = ++generation; loading.value = true; error.value = '';
   try {
-    const codes = await getAccessCodesApi();
-    if (epoch !== generation) return;
-    access.setAccessCodes(codes);
+    const currentPermissions = await auth.refreshPermissions();
+    if (epoch !== generation || !currentPermissions) return;
     if (!tabs.value.some((tab) => tab.name === active.value)) active.value = tabs.value[0]?.name ?? '';
     if (active.value === 'departments') {
       const result = await getDepartments(); if (epoch === generation) departments.value = result;
@@ -123,11 +123,13 @@ async function save() {
     else if (dialog.value === 'department') await saveDepartment(editedId.value, { parentId: parentId.value ?? undefined, name: name.value, sortOrder: sortOrder.value ?? 0, expectedVersion: expectedVersion.value });
     else if (dialog.value === 'setting') {
       await saveSetting(editedId.value, { settingKey: key.value, name: name.value, value: value.value, expectedVersion: expectedVersion.value });
+      if (disposed) return;
       if (key.value === 'app.name') updatePreferences({ app: { name: value.value } });
     } else if (selectedUser.value?.id) {
       if (dialog.value === 'user-roles') await assignRoles(selectedUser.value.id, selectedRoles.value, expectedVersion.value);
       else await assignDepartment(selectedUser.value.id, parentId.value, expectedVersion.value);
     }
+    if (disposed) return;
     dialog.value = null; notice.value = '保存成功'; await reload();
   } catch (failure) { formError.value = failureMessage(failure); formConflict.value = failure instanceof ApiError && failure.status === 409; }
   finally { saving.value = false; }
@@ -141,13 +143,14 @@ async function confirmDelete() {
     if (item.kind === 'role') await deleteRole(item.id, item.version);
     else if (item.kind === 'department') await deleteDepartment(item.id, item.version);
     else await deleteSetting(item.id, item.version);
+    if (disposed) return;
     removal.value = undefined; notice.value = '删除成功'; await reload();
   } catch (failure) { formError.value = failureMessage(failure); formConflict.value = failure instanceof ApiError && failure.status === 409; }
   finally { saving.value = false; }
 }
 function search() { page.value = 1; void reload(); }
 onMounted(reload);
-onBeforeUnmount(() => { generation++; });
+onBeforeUnmount(() => { disposed = true; generation++; });
 </script>
 
 <template>
@@ -164,14 +167,14 @@ onBeforeUnmount(() => { generation++; });
             <footer class="admin-summary">共 {{ departments.length }} 个部门</footer>
           </template>
           <template v-else-if="tab.name === 'roles'">
-            <ErpActionToolbar><NButton v-if="can('sys:role:create')" type="primary" :disabled="loading || saving" @click="open('role')">新增角色</NButton><NButton :loading="loading" @click="reload">刷新</NButton><template #end>角色权限与车间数据范围分别授权</template></ErpActionToolbar>
+            <ErpActionToolbar><NButton v-if="can('sys:role:create')" type="primary" :disabled="loading || saving" @click="open('role')">新增角色</NButton><NButton :loading="loading" @click="reload">刷新</NButton><template #end>页面与操作由角色权限决定</template></ErpActionToolbar>
             <form class="admin-search" @submit.prevent="search"><label for="role-query">角色名称 / 编码</label><NInput id="role-query" v-model:value="query" clearable placeholder="查询角色" :disabled="loading || saving" /><NButton attr-type="submit" :loading="loading">查询</NButton></form>
             <ErpDataTable v-if="roleRows.length" height="100%" :rows="roleRows" :columns="roleColumns" :loading="loading" table-id="system-roles"><template #actions="{ row }"><div class="admin-row-actions"><NButton v-if="can('sys:role:update')" size="small" :disabled="saving" @click="open('role', row as Role)">编辑</NButton><NButton v-if="can('sys:role:delete')" size="small" type="error" quaternary :disabled="saving" @click="requestDelete('role', row as Role)">删除</NButton></div></template></ErpDataTable>
             <ErpEmptyState v-else :message="loading ? '正在加载角色' : '尚未建立角色'" />
             <ErpPaginationBar :page="page" :page-size="pageSize" :total="total" :disabled="loading || saving" @update:page="(v) => { page = v; reload(); }" @update:page-size="(v) => { pageSize = v; page = 1; reload(); }" />
           </template>
           <template v-else-if="tab.name === 'members'">
-            <ErpActionToolbar><NButton :loading="loading" @click="reload">刷新账号</NButton><template #end>部门调整不增加车间权限</template></ErpActionToolbar>
+            <ErpActionToolbar><NButton :loading="loading" @click="reload">刷新账号</NButton><template #end>部门用于组织归属，角色决定可用功能</template></ErpActionToolbar>
             <form class="admin-search" @submit.prevent="search"><label for="member-query">登录名 / 姓名</label><NInput id="member-query" v-model:value="query" clearable placeholder="查询账号" :disabled="loading || saving" /><NButton attr-type="submit" :loading="loading">查询</NButton></form>
             <ErpDataTable v-if="memberRows.length" height="100%" :rows="memberRows" :columns="memberColumns" :loading="loading" table-id="system-members"><template #actions="{ row }"><div class="admin-row-actions"><NButton v-if="can('sys:user:role')" size="small" :disabled="saving || !can('sys:role:read')" @click="openMember('user-roles', row as SystemUserView)">分配角色</NButton><NButton v-if="can('sys:user:department')" size="small" :disabled="saving || !can('sys:dept:read')" @click="openMember('user-department', row as SystemUserView)">归属部门</NButton></div></template></ErpDataTable>
             <ErpEmptyState v-else :message="loading ? '正在加载账号' : '没有符合条件的账号'" />
@@ -196,7 +199,7 @@ onBeforeUnmount(() => { generation++; });
         <template v-else-if="dialog === 'role'"><NFormItem label="角色编码" required><NInput v-model:value="key" :maxlength="64" :disabled="saving" placeholder="请输入角色编码" /></NFormItem><NFormItem label="启用"><NSwitch v-model:value="enabled" :disabled="saving" /></NFormItem><NFormItem label="操作权限"><NCheckboxGroup v-model:value="selectedPermissions" :disabled="saving"><div class="permission-list"><NCheckbox v-for="permission in permissions" :key="permission.code" :value="permission.code!" :label="`${permission.name}（${permission.code}）`" /></div></NCheckboxGroup></NFormItem></template>
         <template v-else-if="dialog === 'setting'"><NFormItem label="参数键名" required><NInput v-model:value="key" :maxlength="80" :disabled="saving || (!!editedId && !!settings.find((row) => row.id === editedId)?.builtIn)" placeholder="请输入参数键名" /></NFormItem><NFormItem label="参数值" required><NInput v-model:value="value" type="textarea" :maxlength="1024" :autosize="{ minRows: 3, maxRows: 6 }" :disabled="saving" /><template #feedback>用于业务参数；数据库连接、密码等凭证由部署配置管理。</template></NFormItem></template>
         <NFormItem v-else-if="dialog === 'user-roles'" label="角色"><NSelect v-model:value="selectedRoles" multiple filterable clearable :options="roleOptions" :disabled="saving" placeholder="选择用户角色" /><template #feedback>保存后替换当前角色集合，服务端下一请求即按新权限检查。</template></NFormItem>
-        <NFormItem v-else-if="dialog === 'user-department'" label="所属部门"><NTreeSelect v-model:value="parentId" clearable filterable :options="departmentOptions" :disabled="saving" placeholder="选择所属部门，清空表示未分配" /><template #feedback>用户归属一个部门，可独立获授权多个车间。</template></NFormItem>
+        <NFormItem v-else-if="dialog === 'user-department'" label="所属部门"><NTreeSelect v-model:value="parentId" clearable filterable :options="departmentOptions" :disabled="saving" placeholder="选择所属部门，清空表示未分配" /><template #feedback>用户归属一个部门，功能权限通过角色分配。</template></NFormItem>
         <div class="admin-form-actions"><NButton :disabled="saving" @click="close">取消</NButton><NButton type="primary" attr-type="submit" :loading="saving" :disabled="formConflict">保存</NButton></div>
       </NForm>
     </NModal>

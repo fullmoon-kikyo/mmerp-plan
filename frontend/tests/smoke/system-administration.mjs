@@ -29,7 +29,7 @@ async function login(page, username, password) {
   ]);
   assert.equal(response.status(), 200);
   const token = (await response.json()).data.accessToken;
-  await page.getByRole('heading', { name: '车间工作台', exact: true }).waitFor();
+  await page.getByRole('heading', { name: '工作台', exact: true }).waitFor();
   return token;
 }
 const adminTab = (name) => administrator.locator('.n-tabs-tab').filter({ hasText: new RegExp(`^${name}$`) }).click();
@@ -38,7 +38,7 @@ async function save() { await form().getByRole('button', { name: '保存', exact
 try {
   assert(['localhost', '127.0.0.1'].includes(new URL(base).hostname));
   browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const context = await browser.newContext({ ignoreHTTPSErrors: new URL(base).protocol === 'https:', viewport: { width: 1440, height: 900 } });
   administrator = await context.newPage(); await protect(administrator);
   report.stage = 'administrator-login';
   adminToken = await login(administrator, adminName, (await readFile(passwordFile, 'utf8')).trim());
@@ -105,7 +105,7 @@ try {
   await administrator.getByText(updatedName, { exact: true }).first().waitFor();
   report.system_name_consumed_after_reload = true;
   report.stage = 'delegated-reader';
-  const readerContext = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+  const readerContext = await browser.newContext({ ignoreHTTPSErrors: new URL(base).protocol === 'https:', viewport: { width: 1366, height: 768 } });
   const reader = await readerContext.newPage(); await protect(reader);
   const readerToken = await login(reader, workerName, workerPassword);
   await reader.goto(new URL('#/system/administration', base).href);
@@ -121,9 +121,10 @@ try {
   assert.equal(forbiddenWrite.status(), 403);
   const forbiddenDelete = await reader.request.delete(new URL(`api/system/settings/${appearanceBefore.id}?expectedVersion=0`, base).href, { headers: { Authorization: `Bearer ${readerToken}` } });
   assert.equal(forbiddenDelete.status(), 403);
-  const readerScope = await reader.request.get(new URL('api/system/context', base).href, { headers: { Authorization: `Bearer ${readerToken}` } });
-  assert.equal((await readerScope.json()).data.workshops.length, 0);
-  report.delegated_read_without_write_or_workshop_escalation = true;
+  const readerWorkspace = await reader.request.get(new URL('api/system/workspace', base).href, { headers: { Authorization: `Bearer ${readerToken}` } });
+  assert.equal(readerWorkspace.status(), 200);
+  assert.equal(Object.hasOwn((await readerWorkspace.json()).data, 'workshopId'), false);
+  report.delegated_role_read_without_write = true;
   await reader.screenshot({ path: resolve(out, 'setting-reader.png'), fullPage: true, animations: 'disabled' });
   report.stage = 'desktop-layouts'; report.desktop_layouts = [];
   await adminTab('账号归属');

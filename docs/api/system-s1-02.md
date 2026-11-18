@@ -1,6 +1,6 @@
 # S1-02 系统管理 API
 
-2026-11-15。正式账号 Bearer 登录，统一 ApiResponse，ID 在 JSON 和路径契约中均为字符串；精确类型以[生成 OpenAPI](openapi.json)为准。
+更新：2026-11-18，取消多车间依据 [ADR-030](../adr/ADR-030-role-only-access.md)。正式账号 Bearer 登录，统一 ApiResponse，ID 在 JSON 和路径契约中均为字符串；精确类型以[生成 OpenAPI](openapi.json)为准。
 
 | 接口 | 用途 | 权限 |
 |---|---|---|
@@ -24,8 +24,8 @@
 
 新增界面提交 expectedVersion=0（创建没有旧版本）；更新/删除/用户归属须当前版本。旧版本409，参数缺失或越界400，权限不足403，目标不存在404，同级重名/编码重复/引用保护409。角色停用前必须先取消用户分配；内置 app.name 不可改key/删除，值须1～80位非空。
 
-授权变化服务端下一请求生效；旧前端若仍显示按钮也不能越权。刷新管理页会重新读取权限码，重新登录更新路由角色标识。角色分配只影响功能权限，不给用户追加车间。
+授权变化服务端下一请求生效；旧前端若仍显示按钮也不能越权。刷新管理页会重新读取权限码，重新登录更新路由角色标识。角色权限并集决定可用菜单、页面、操作和 API；不提供车间授权，部门仅为组织归属。
 
-现有 UserView 加 roleIds、departmentId、version；原字段保留。auth/user.roles 包含有效角色 key 及系统路由标识，auth/codes 返回有效角色权限并集；原技术接口保持隔离。
+现行 UserView 含 id、username、displayName、roleIds、departmentId、version，不再包含 workshopIds。auth/user.roles 包含有效角色 key 及系统路由标识，auth/codes 返回有效角色权限并集；原技术接口保持隔离。
 
-新增管理审计沿用 GET /api/system/audit，追加 targetType/targetId/detail（类型化版本化JSON文本），旧字段保留，前端展示中文动作和目标。用户角色/部门替换不是增量追加，版本冲突禁止静默重放；车间授权仍沿用 S1-01 的追加语义。
+管理审计沿用 GET /api/system/audit 的 targetType/targetId/detail（类型化版本化JSON文本），前端展示中文动作和目标；现行响应移除 fromWorkshop/toWorkshop，历史来源仍保存在数据库。用户角色/部门整体替换须校验 expectedVersion，版本冲突禁止静默重放；旧车间授权接口已移除。

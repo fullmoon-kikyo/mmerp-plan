@@ -35,5 +35,5 @@ public final class WorkflowDtos {
  public record ActionResult(String instanceId,String taskId,String status,int version) {}
  public record StoredResult(int schemaVersion,ActionResult result) {}
  public record StartRequest(@NotNull @Min(1) Long definitionId,@NotNull @Min(1) Long businessId,@Min(0) int businessVersion,
-   @NotBlank @Size(max=200) String summary,@NotNull Map<String,List<String>> selectedByNode,@NotNull java.util.UUID requestKey,@Min(0) int contextVersion) {}
+   @NotBlank @Size(max=200) String summary,@NotNull Map<String,List<String>> selectedByNode,@NotNull java.util.UUID requestKey) {}
 }

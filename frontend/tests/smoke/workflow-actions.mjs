@@ -11,7 +11,7 @@ let browser;
 try {
   assert(['localhost', '127.0.0.1'].includes(new URL(base).hostname));
   browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const page = await browser.newPage({ ignoreHTTPSErrors: new URL(base).protocol === 'https:', viewport: { width: 1440, height: 900 } });
   let external = 0, errors = 0;
   page.on('pageerror', () => errors++);
   await page.route('**/*', (route) => {
@@ -24,21 +24,17 @@ try {
   await page.getByPlaceholder('输入密码', { exact: true }).fill((await readFile(process.env.MMERP_SYSTEM_PASSWORD_FILE ?? '.local/s1-01/admin/password', 'utf8')).trim());
   const [login] = await Promise.all([page.waitForResponse((r) => new URL(r.url()).pathname === '/api/system/auth/login'), page.getByRole('button', { name: '登录', exact: true }).click()]);
   assert.equal(login.status(), 200); const token = (await login.json()).data.accessToken;
-  await page.getByRole('heading', { name: '车间工作台', exact: true }).waitFor();
+  await page.getByRole('heading', { name: '工作台', exact: true }).waitFor();
   const headers = { Authorization: `Bearer ${token}` };
   async function api(method, path, data) { const r = await page.request.fetch(new URL(path, base).href, { method, headers, data }); assert.equal(r.status(), 200); return (await r.json()).data; }
   const actor = await api('GET', 'api/system/auth/user');
-  const workshop = await api('POST', 'api/system/workshops', { name: `界面动作夹具-${Date.now()}` });
-  await api('POST', `api/system/users/${actor.userId}/workshops`, { workshopIds: [workshop.id] });
-  const context = await api('GET', 'api/system/context');
-  const scope = await api('POST', 'api/system/context/switch', { workshopId: workshop.id, expectedVersion: context.version });
   const current = { id: actor.userId, username: actor.username, name: actor.realName }, peer = { id: '999001', username: 'synthetic-peer', name: '界面夹具接收人' };
   let mode = 'APPROVE', calls = [], failOnce = true, status = 'PENDING';
   const task = () => ({ id: '700001', instanceId: '800001', nodeKey: 'N1', nodeName: '界面测试节点', assigneeId: current.id, assigneeName: current.name, status, version: status === 'PENDING' ? 0 : 1, summary: '明确标记的UI响应夹具', businessType: 'SYNTHETIC_UI', createdAt: '2026-11-15T00:00:00Z' });
   const detail = () => ({ instance: { id: '800001', businessType: 'SYNTHETIC_UI', businessId: '900001', summary: '明确标记的UI响应夹具', status: status === 'APPROVED' ? 'APPROVED' : status === 'REJECTED' ? 'REJECTED' : 'IN_PROGRESS', currentNode: 0, definitionRevision: 1, version: status === 'PENDING' ? 0 : 1 }, snapshot: { schemaVersion: 1, definitionId: '600001', revision: 1, name: 'UI夹具流程', nodes: [{ key: 'N1', name: '界面测试节点', roleId: '500001', roleName: 'UI夹具组', mode: 'ANY', members: [current, peer], selected: [current] }] }, tasks: [task()], records: [], canProcessTaskIds: status === 'PENDING' ? ['700001'] : [], canTransferTaskIds: status === 'PENDING' ? ['700001'] : [] });
   await page.route('**/api/workflow/**', async (route) => {
     const req = route.request(), url = new URL(req.url());
-    assert.equal(req.headers()['x-workshop-context-version'], String(scope.version));
+    assert.equal(req.headers()['x-workshop-context-version'], undefined);
     let data;
     if (url.pathname === '/api/workflow/tasks') data = { items: status === 'PENDING' ? [task()] : [], total: status === 'PENDING' ? 1 : 0, page: 1, pageSize: 20 };
     else if (url.pathname === '/api/workflow/instances/800001') data = detail();

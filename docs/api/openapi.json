@@ -18,16 +18,6 @@
         "operationId": "revise",
         "parameters": [
           {
-            "name": "X-Workshop-Context-Version",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "minimum": 0
-            }
-          },
-          {
             "name": "id",
             "in": "path",
             "required": true,
@@ -432,16 +422,6 @@
         "operationId": "act",
         "parameters": [
           {
-            "name": "X-Workshop-Context-Version",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "minimum": 0
-            }
-          },
-          {
             "name": "id",
             "in": "path",
             "required": true,
@@ -487,16 +467,6 @@
         ],
         "operationId": "definitions",
         "parameters": [
-          {
-            "name": "X-Workshop-Context-Version",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "minimum": 0
-            }
-          },
           {
             "name": "query",
             "in": "query",
@@ -555,18 +525,6 @@
           "workflow-controller"
         ],
         "operationId": "create",
-        "parameters": [
-          {
-            "name": "X-Workshop-Context-Version",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "minimum": 0
-            }
-          }
-        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -718,64 +676,6 @@
         ]
       }
     },
-    "/api/system/workshops": {
-      "get": {
-        "tags": [
-          "system-controller"
-        ],
-        "operationId": "workshops",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponseListWorkshop"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ]
-      },
-      "post": {
-        "tags": [
-          "system-controller"
-        ],
-        "operationId": "createWorkshop",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateWorkshop"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponseWorkshop"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ]
-      }
-    },
     "/api/system/users": {
       "get": {
         "tags": [
@@ -846,53 +746,6 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateUser"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponseUserView"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ]
-      }
-    },
-    "/api/system/users/{id}/workshops": {
-      "post": {
-        "tags": [
-          "system-controller"
-        ],
-        "operationId": "grant",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "minimum": 1,
-              "pattern": "^[1-9][0-9]*$"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GrantWorkshops"
               }
             }
           },
@@ -1185,41 +1038,6 @@
         ]
       }
     },
-    "/api/system/context/switch": {
-      "post": {
-        "tags": [
-          "system-controller"
-        ],
-        "operationId": "switchWorkshop",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SwitchWorkshop"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponseSessionContext"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ]
-      }
-    },
     "/api/system/auth/logout": {
       "post": {
         "tags": [
@@ -1343,16 +1161,6 @@
         "operationId": "tasks",
         "parameters": [
           {
-            "name": "X-Workshop-Context-Version",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "minimum": 0
-            }
-          },
-          {
             "name": "box",
             "in": "query",
             "required": false,
@@ -1423,16 +1231,6 @@
         "operationId": "submissionOptions",
         "parameters": [
           {
-            "name": "X-Workshop-Context-Version",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "minimum": 0
-            }
-          },
-          {
             "name": "businessType",
             "in": "query",
             "required": true,
@@ -1468,16 +1266,6 @@
         ],
         "operationId": "instances",
         "parameters": [
-          {
-            "name": "X-Workshop-Context-Version",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "minimum": 0
-            }
-          },
           {
             "name": "query",
             "in": "query",
@@ -1540,16 +1328,6 @@
         "operationId": "detail_1",
         "parameters": [
           {
-            "name": "X-Workshop-Context-Version",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "minimum": 0
-            }
-          },
-          {
             "name": "id",
             "in": "path",
             "required": true,
@@ -1585,16 +1363,6 @@
         ],
         "operationId": "groups",
         "parameters": [
-          {
-            "name": "X-Workshop-Context-Version",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "minimum": 0
-            }
-          },
           {
             "name": "query",
             "in": "query",
@@ -1669,18 +1437,6 @@
           "system-controller"
         ],
         "operationId": "workspace",
-        "parameters": [
-          {
-            "name": "X-Workshop-Context-Version",
-            "in": "header",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int32",
-              "minimum": 0
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -1835,31 +1591,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponseListPermission"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearerAuth": []
-          }
-        ]
-      }
-    },
-    "/api/system/context": {
-      "get": {
-        "tags": [
-          "system-controller"
-        ],
-        "operationId": "context",
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiResponseSessionContext"
                 }
               }
             }
@@ -2551,48 +2282,6 @@
           "title"
         ]
       },
-      "CreateWorkshop": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 80,
-            "minLength": 0
-          }
-        },
-        "required": [
-          "name"
-        ]
-      },
-      "ApiResponseWorkshop": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "message": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/Workshop"
-          },
-          "requestId": {
-            "type": "string"
-          }
-        }
-      },
-      "Workshop": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          }
-        }
-      },
       "CreateUser": {
         "type": "object",
         "properties": {
@@ -2610,23 +2299,12 @@
             "type": "string",
             "maxLength": 256,
             "minLength": 12
-          },
-          "workshopIds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "pattern": "^[1-9][0-9]*$"
-            },
-            "maxItems": 100,
-            "minItems": 0
           }
         },
         "required": [
           "displayName",
           "password",
-          "username",
-          "workshopIds"
+          "username"
         ]
       },
       "ApiResponseUserView": {
@@ -2659,12 +2337,6 @@
           "displayName": {
             "type": "string"
           },
-          "workshopIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
           "roleIds": {
             "type": "array",
             "items": {
@@ -2679,24 +2351,6 @@
             "format": "int32"
           }
         }
-      },
-      "GrantWorkshops": {
-        "type": "object",
-        "properties": {
-          "workshopIds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "pattern": "^[1-9][0-9]*$"
-            },
-            "maxItems": 100,
-            "minItems": 1
-          }
-        },
-        "required": [
-          "workshopIds"
-        ]
       },
       "RoleAssignment": {
         "type": "object",
@@ -2741,64 +2395,6 @@
         "required": [
           "expectedVersion"
         ]
-      },
-      "SwitchWorkshop": {
-        "type": "object",
-        "properties": {
-          "workshopId": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "^[1-9][0-9]*$"
-          },
-          "expectedVersion": {
-            "type": "integer",
-            "format": "int32",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "expectedVersion",
-          "workshopId"
-        ]
-      },
-      "ApiResponseSessionContext": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "message": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/SessionContext"
-          },
-          "requestId": {
-            "type": "string"
-          }
-        }
-      },
-      "SessionContext": {
-        "type": "object",
-        "properties": {
-          "workshopId": {
-            "type": "string"
-          },
-          "workshopName": {
-            "type": "string"
-          },
-          "version": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "workshops": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Workshop"
-            }
-          }
-        }
       },
       "ApiResponseVoid": {
         "type": "object",
@@ -3456,37 +3052,6 @@
           },
           "username": {
             "type": "string"
-          },
-          "workshopId": {
-            "type": "string"
-          },
-          "workshopName": {
-            "type": "string"
-          },
-          "contextVersion": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
-      "ApiResponseListWorkshop": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "message": {
-            "type": "string"
-          },
-          "data": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/Workshop"
-            }
-          },
-          "requestId": {
-            "type": "string"
           }
         }
       },
@@ -3830,12 +3395,6 @@
             "type": "string"
           },
           "subjectUsername": {
-            "type": "string"
-          },
-          "fromWorkshop": {
-            "type": "string"
-          },
-          "toWorkshop": {
             "type": "string"
           },
           "occurredAt": {
