@@ -40,7 +40,7 @@ public class ApiExceptionHandler {
         return error(HttpStatus.BAD_REQUEST, field.map(e -> e.getField() + ": " + e.getDefaultMessage()).orElse("请求参数无效"));
     }
 
-    @ExceptionHandler({HandlerMethodValidationException.class, org.springframework.http.converter.HttpMessageNotReadableException.class,
+    @ExceptionHandler({HandlerMethodValidationException.class, org.springframework.web.bind.MissingRequestHeaderException.class, org.springframework.http.converter.HttpMessageNotReadableException.class,
             org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
     ResponseEntity<ApiResponse<Void>> invalidRequest() { return error(HttpStatus.BAD_REQUEST, "请求参数格式或范围无效"); }
 

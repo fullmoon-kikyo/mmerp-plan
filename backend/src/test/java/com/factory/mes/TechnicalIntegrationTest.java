@@ -55,6 +55,111 @@ class TechnicalIntegrationTest {
     com.zaxxer.hikari.HikariDataSource physicalDataSource;
     @Autowired io.micrometer.core.instrument.MeterRegistry metrics;
     @Value("${local.server.port}") int port;
+    @Autowired com.factory.mes.system.application.SystemService system;
+
+    private String systemLogin(String name) throws Exception {
+        var response=request("POST","/api/system/auth/login",Map.of("username",name,"password","S1-01-test-only-password"),null);
+        assertThat(response.statusCode()).isEqualTo(200);
+        return json.readTree(response.body()).path("data").path("accessToken").asString();
+    }
+    private String systemAdmin() throws Exception {
+        if(jdbc.queryForObject("SELECT count(*) FROM sys_user",Long.class)==0) system.initializeAdministrator("SystemAdmin","S1-01-test-only-password");
+        return systemLogin("systemadmin");
+    }
+    private String newWorkshop(String token) throws Exception {
+        var response=request("POST","/api/system/workshops",Map.of("name","机加-"+java.util.UUID.randomUUID()),token);
+        assertThat(response.statusCode()).isEqualTo(200);return json.readTree(response.body()).path("data").path("id").asString();
+    }
+    private String newSystemUser(String token,java.util.List<String> workshops) throws Exception {
+        String name="User"+java.util.UUID.randomUUID().toString().replace("-","");
+        var response=request("POST","/api/system/users",Map.of("username",name,"displayName","模具人员","password","S1-01-test-only-password","workshopIds",workshops),token);
+        assertThat(response.statusCode()).isEqualTo(200);return name;
+    }
+    private HttpResponse<String> scopedWorkspace(String token,int version) throws Exception {
+        return HttpClient.newHttpClient().send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/api/system/workspace?workshopId=999999"))
+                .header("Authorization","Bearer "+token).header("X-Workshop-Context-Version",Integer.toString(version)).GET().build(),HttpResponse.BodyHandlers.ofString());
+    }
+    @Test void systemAccountsAreCaseInsensitiveAndSeparateFromTechnicalSessions() throws Exception {
+        String admin=systemAdmin(),name=newSystemUser(admin,java.util.List.of());
+        var duplicate=request("POST","/api/system/users",Map.of("username",name.toLowerCase(java.util.Locale.ROOT),"displayName","重复","password","S1-01-test-only-password","workshopIds",java.util.List.of()),admin);
+        assertThat(duplicate.statusCode()).isEqualTo(409);
+        assertThat(jdbc.queryForObject("SELECT password_hash FROM sys_user WHERE username_key=?",String.class,name.toLowerCase(java.util.Locale.ROOT)))
+                .startsWith("pbkdf2-sha256$").doesNotContain("S1-01-test-only-password");
+        String token=systemLogin(name.toUpperCase(java.util.Locale.ROOT));
+        assertThat(request("GET","/api/system/users",null,token).statusCode()).isEqualTo(403);
+        assertThat(request("GET","/api/system/context",null,login("validator")).statusCode()).isEqualTo(401);
+        assertThat(request("GET","/api/technical/records",null,token).statusCode()).isEqualTo(401);
+        assertThatThrownBy(()->system.initializeAdministrator("another","S1-01-test-only-password")).isInstanceOf(BusinessException.class);
+    }
+    @Test void systemWorkshopContextRejectsUnauthorizedAndStaleTabs() throws Exception {
+        String admin=systemAdmin(),one=newWorkshop(admin),two=newWorkshop(admin),other=newWorkshop(admin);
+        String name=newSystemUser(admin,java.util.List.of(one,two)),token=systemLogin(name);
+        assertThat(scopedWorkspace(token,0).statusCode()).isEqualTo(409);
+        assertThat(request("POST","/api/system/context/switch",Map.of("workshopId",one),token).statusCode()).isEqualTo(400);
+        assertThat(request("POST","/api/system/context/switch",Map.of("workshopId",one,"expectedVersion",-1),token).statusCode()).isEqualTo(400);
+        assertThat(request("POST","/api/system/context/switch",Map.of("workshopId",one,"expectedVersion",0),token).statusCode()).isEqualTo(200);
+        assertThat(request("POST","/api/system/context/switch",Map.of("workshopId",other,"expectedVersion",1),token).statusCode()).isEqualTo(403);
+        assertThat(request("POST","/api/system/context/switch",Map.of("workshopId",two,"expectedVersion",0),token).statusCode()).isEqualTo(409);
+        assertThat(request("POST","/api/system/context/switch",Map.of("workshopId",two,"expectedVersion",1),token).statusCode()).isEqualTo(200);
+        assertThat(scopedWorkspace(token,1).statusCode()).isEqualTo(409);
+        assertThat(json.readTree(scopedWorkspace(token,2).body()).path("data").path("workshopId").asString()).isEqualTo(two);
+        String another=systemLogin(name);assertThat(another).isNotEqualTo(token);
+        assertThat(scopedWorkspace(another,0).statusCode()).isEqualTo(409);
+        assertThat(request("POST","/api/system/auth/logout",null,another).statusCode()).isEqualTo(200);
+        assertThat(request("GET","/api/system/context",null,another).statusCode()).isEqualTo(401);
+        assertThat(scopedWorkspace(token,2).statusCode()).isEqualTo(200);
+    }
+    @Test void systemConcurrentAccountCreationUsesDatabaseCaseInsensitiveUniqueness() throws Exception {
+        String admin=systemAdmin(),name="Race"+java.util.UUID.randomUUID().toString().replace("-","");
+        var ready=new java.util.concurrent.CountDownLatch(2);
+        var start=new java.util.concurrent.CountDownLatch(1);
+        try(var executor=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var futures=new java.util.ArrayList<java.util.concurrent.Future<Integer>>();
+            for(String variant:java.util.List.of(name.toUpperCase(java.util.Locale.ROOT),name.toLowerCase(java.util.Locale.ROOT))) {
+                futures.add(executor.submit(()->{
+                    ready.countDown();
+                    if(!start.await(5,java.util.concurrent.TimeUnit.SECONDS))throw new IllegalStateException("fixture start timed out");
+                    return request("POST","/api/system/users",Map.of("username",variant,"displayName","并发夹具","password","S1-01-test-only-password","workshopIds",java.util.List.of()),admin).statusCode();
+                }));
+            }
+            assertThat(ready.await(5,java.util.concurrent.TimeUnit.SECONDS)).isTrue();start.countDown();
+            assertThat(java.util.List.of(futures.get(0).get(),futures.get(1).get())).containsExactlyInAnyOrder(200,409);
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM sys_user WHERE username_key=?",Long.class,name.toLowerCase(java.util.Locale.ROOT))).isEqualTo(1);
+    }
+    @Test void systemConcurrentSwitchesOnlyCommitOneContextVersion() throws Exception {
+        String admin=systemAdmin(),one=newWorkshop(admin),two=newWorkshop(admin);
+        String token=systemLogin(newSystemUser(admin,java.util.List.of(one,two)));
+        try(var executor=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            java.util.List<java.util.concurrent.Callable<Integer>> tasks=java.util.List.of(
+                    ()->request("POST","/api/system/context/switch",Map.of("workshopId",one,"expectedVersion",0),token).statusCode(),
+                    ()->request("POST","/api/system/context/switch",Map.of("workshopId",two,"expectedVersion",0),token).statusCode());
+            var futures=executor.invokeAll(tasks);
+            assertThat(java.util.List.of(futures.get(0).get(),futures.get(1).get())).containsExactlyInAnyOrder(200,409);
+        }
+        assertThat(json.readTree(request("GET","/api/system/context",null,token).body()).path("data").path("version").asInt()).isEqualTo(1);
+    }
+    @Test void systemUserAndSwitchAuditsRollbackWithTheirCommands() throws Exception {
+        String admin=systemAdmin(),workshop=newWorkshop(admin),name="Rollback"+java.util.UUID.randomUUID().toString().replace("-","");
+        var bad=request("POST","/api/system/users",Map.of("username",name,"displayName","回滚夹具","password","S1-01-test-only-password","workshopIds",java.util.List.of("999999999")),admin);
+        assertThat(bad.statusCode()).isEqualTo(400);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM sys_user WHERE username=?",Long.class,name)).isZero();
+        String token=systemLogin(newSystemUser(admin,java.util.List.of(workshop)));
+        jdbc.execute("CREATE FUNCTION system_audit_failure_fixture() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.action='WORKSHOP_SWITCHED' THEN RAISE EXCEPTION 'controlled audit failure'; END IF; RETURN NEW; END $$");
+        jdbc.execute("CREATE TRIGGER system_audit_failure_fixture BEFORE INSERT ON sys_audit FOR EACH ROW EXECUTE FUNCTION system_audit_failure_fixture()");
+        try {
+            assertThat(request("POST","/api/system/context/switch",Map.of("workshopId",workshop,"expectedVersion",0),token).statusCode()).isEqualTo(503);
+            assertThat(json.readTree(request("GET","/api/system/context",null,token).body()).path("data").path("version").asInt()).isZero();
+        } finally {jdbc.execute("DROP TRIGGER system_audit_failure_fixture ON sys_audit");jdbc.execute("DROP FUNCTION system_audit_failure_fixture()");}
+    }
+    @Test void systemMigrationUpgradesV3WithoutChangingTechnicalFacts() {
+        var old=Flyway.configure().dataSource(postgres.getJdbcUrl(),postgres.getUsername(),postgres.getPassword()).schemas("system_upgrade").target("3").load();old.migrate();
+        jdbc.update("INSERT INTO system_upgrade.tech_validation_record(workshop_id,title,created_by,updated_by) VALUES (1,'preserved',1,1)");
+        var current=Flyway.configure().dataSource(postgres.getJdbcUrl(),postgres.getUsername(),postgres.getPassword()).schemas("system_upgrade").load();
+        assertThat(current.migrate().migrationsExecuted).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM system_upgrade.tech_validation_record",Long.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM system_upgrade.sys_user",Long.class)).isZero();
+    }
 
     private double poolGauge(String suffix) {
         return metrics.get("hikaricp.connections."+suffix).tag("pool",physicalDataSource.getPoolName()).gauge().value();
@@ -172,13 +277,13 @@ class TechnicalIntegrationTest {
         assertThat(previous.info().current().getVersion().getVersion()).isEqualTo("1");
         var current=Flyway.configure().dataSource(postgres.getJdbcUrl(),postgres.getUsername(),postgres.getPassword())
                 .schemas("upgrade_verification").load();
-        assertThat(current.migrate().migrationsExecuted).isEqualTo(2);
+        assertThat(current.migrate().migrationsExecuted).isEqualTo(3);
         assertThat(current.validateWithResult().validationSuccessful).isTrue();
     }
 
     @Test void migrationFailureStopsStartupAndUnappliedSqlCanBeRecovered(
             @org.junit.jupiter.api.io.TempDir java.nio.file.Path directory) throws Exception {
-        var script=directory.resolve("V4__deliberately_failed_probe.sql");
+        var script=directory.resolve("V5__deliberately_failed_probe.sql");
         java.nio.file.Files.writeString(script,"""
                 CREATE TABLE failure_probe (id BIGINT PRIMARY KEY);
                 SELECT * FROM intentionally_missing_migration_dependency;
@@ -198,10 +303,10 @@ class TechnicalIntegrationTest {
                 "--spring.data.redis.password=", "--mes.technical-password=technical-test-only",
                 "--spring.flyway.schemas="+schema, "--spring.flyway.default-schema="+schema,
                 "--spring.flyway.locations="+locations))
-                .hasStackTraceContaining("V4__deliberately_failed_probe.sql")
+                .hasStackTraceContaining("V5__deliberately_failed_probe.sql")
                 .hasStackTraceContaining("intentionally_missing_migration_dependency");
         assertThat(jdbc.queryForObject("SELECT to_regclass(?)",String.class,schema+".failure_probe")).isNull();
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM "+schema+".flyway_schema_history WHERE version='4'",Long.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM "+schema+".flyway_schema_history WHERE version='5'",Long.class)).isZero();
 
         // This is an unapplied, temporary test fixture, never a repository migration.
         java.nio.file.Files.writeString(script,"CREATE TABLE failure_probe (id BIGINT PRIMARY KEY);");

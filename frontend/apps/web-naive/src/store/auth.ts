@@ -13,6 +13,7 @@ import { notification } from '#/adapter/naive';
 import { getAccessCodesApi, getUserInfoApi, loginApi, logoutApi } from '#/api';
 import { $t } from '#/locales';
 import { technicalListStateCache } from '#/views/technical/list-state';
+import { getAuthMode, setAuthMode, type AuthMode } from '#/utils/auth-mode';
 
 export const useAuthStore = defineStore('auth', () => {
   const accessStore = useAccessStore();
@@ -29,15 +30,19 @@ export const useAuthStore = defineStore('auth', () => {
   async function authLogin(
     params: Recordable<any>,
     onSuccess?: () => Promise<void> | void,
+    mode: AuthMode = 'technical',
   ) {
     // 异步处理用户登录操作并获取 accessToken
     let userInfo: null | UserInfo = null;
     try {
       loginLoading.value = true;
-      const { accessToken } = await loginApi({ username: String(params.username ?? ''), password: String(params.password ?? '') });
+      const { accessToken } = await loginApi({ username: String(params.username ?? ''), password: String(params.password ?? '') }, mode);
 
       // 如果成功获取到 accessToken
       if (accessToken) {
+        accessStore.$reset();
+        userStore.$reset();
+        setAuthMode(mode);
         technicalListStateCache.clear();
         // 将 accessToken 存储到 accessStore 中
         accessStore.setAccessToken(accessToken);
@@ -81,6 +86,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function logout(redirect: boolean = true) {
+    const mode = getAuthMode();
     technicalListStateCache.clear();
     try {
       await logoutApi();
@@ -92,7 +98,7 @@ export const useAuthStore = defineStore('auth', () => {
 
     // 回登录页带上当前路由地址
     await router.replace({
-      path: LOGIN_PATH,
+      path: mode === 'system' ? '/auth/system-login' : LOGIN_PATH,
       query: redirect
         ? {
             redirect: encodeURIComponent(router.currentRoute.value.fullPath),

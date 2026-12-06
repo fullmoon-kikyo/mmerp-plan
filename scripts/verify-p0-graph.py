@@ -18,6 +18,7 @@ def query(*args):
 
 def check_routes(rows, contract):
     expected = {verb.upper() + ' ' + path for path, operations in contract['paths'].items()
+                if path.startswith(('/api/auth/', '/api/technical/'))
                 for verb in operations if verb in {'get', 'post', 'put', 'delete', 'patch'}}
     found = set()
     for row in rows:
@@ -53,7 +54,7 @@ def main():
     assert ' create(' in method and 'service.create(' in method
     # A controlled missing-route fixture must be rejected by the same comparison.
     try:
-        check_routes(routes[:-1], contract)
+        check_routes([r for r in routes if r['node']['name'] != checked[0]], contract)
     except AssertionError:
         missing_route_rejected = True
     else:

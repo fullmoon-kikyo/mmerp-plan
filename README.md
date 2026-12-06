@@ -1,6 +1,6 @@
 # 模具加工车间 ERP/MES
 
-正在执行 V3.3 阶段 0：本地工程与技术验证闭环已建立，**阶段 0 待正式验收**。目标部署环境已按 AGENTS 确认为国企内网，外网不可访问；离线交付包与启动预检已完成本机验证，C0-03 指标与样例复核已通过，源码基线已本地提交，等待负责人集中验收，不反复进行外网安全标准论证。历史依赖检查结果保留记录，尚未进入一期业务开发。
+正在执行 V3.3 一期：**P0 已获负责人验收通过，S1-01 正式账号与多车间上下文已实现**。管理员可建号、创建车间和授权，用户可在获授权车间间切换并查询当前工作区。部署范围为国企内网；继续按实际变更验证业务、权限、事务及离线适配，不重复开展无关安全专项。
 
 ## 开发依据
 
@@ -165,6 +165,26 @@ MMERP_REVIEW_OUTPUT_DIR=.local/phase0-review node frontend/tests/smoke/phase0-re
 python3 scripts/verify-p0-graph.py
 ```
 
-第十轮后端 23 项通过；前端 43 项、类型和构建按同指纹复用。生产包浏览器与三分辨率复核通过，外部来源与页面错误为 0；指标仅供本机/容器内部运维，业务 OpenAPI 不变。首次源码基线和阶段签署进度见 P0 验收候选，未由 Agent 批准进入一期。
+第十轮后端 23 项通过；前端 43 项、类型和构建按同指纹复用。生产包浏览器与三分辨率复核通过，外部来源与页面错误为 0；指标仅供本机/容器内部运维，业务 OpenAPI 不变。以上为 P0 冻结证据；负责人随后明确回复“P0通过，登录名按建议”，本地验收已登记通过。
 
-P0 源码基线：`fec1729fbdd70e00cce46e2cd838c0fccd99af14`（首次提交 `4980d7c`），沿用 origin/main 的既有历史和 MIT LICENSE；作者使用已确认 GitHub 账号的既有隐私邮箱，仅配置本仓库。本地提交未推送，最终元数据提交仅记录验收材料与产物追溯，不代表负责人签署。
+P0 源码基线：`fec1729fbdd70e00cce46e2cd838c0fccd99af14`（首次提交 `4980d7c`），沿用 origin/main 的既有历史和 MIT LICENSE；作者使用已确认 GitHub 账号的既有隐私邮箱，仅配置本仓库。已按负责人指令推送 GitHub main（同步至 `3e514a8`）；最终元数据提交仅记录验收材料与产物追溯；其后负责人会话确认已补入验收记录。
+
+## 一期 S1-01：正式账号与多车间
+
+负责人已确认：管理员创建本地账号；登录名全局唯一、不区分大小写；用户在授权车间间切换，主要面向机加（模具）车间。P0 本地验收已通过，业务开发已开始。
+
+正式入口：http://127.0.0.1:5888/#/auth/system-login 。本机初始化管理员为 `local-admin`，密码从私有文件 `.local/s1-01/admin/password` 读取，不在文档或终端中输出。技术样例入口与账号继续独立保留。
+
+```bash
+# 仅在空身份库、准备好 0600 私有密码文件后执行一次
+python3 scripts/system-admin.py --username local-admin --password-file .local/s1-01/admin/password
+bash scripts/local.sh backend
+# 另一终端
+bash scripts/local.sh frontend
+# 实际 API + UI 业务冒烟（仅本地开发库，会建立合成账号与车间）
+node frontend/tests/smoke/system-workflow.mjs
+```
+
+使用及连接配置见 [本地账号说明](docs/deployment/system-local.md)；业务规则见 [system 领域](docs/domain/system.md)，数据库见 [S1-01 数据字典](docs/database/system-s1-01.md)，接口见 [API](docs/api/system-s1-01.md)，实际验收见 [S1-01](docs/acceptance/system-s1-01.md)。
+
+本切片实现建号、车间建立/追加授权、当前车间版本校验和操作审计，不包含角色编辑、停用/撤权、物料、库存或制造订单。正式服务器、内网 CI、NAS、RPO/RTO 仍按试运行和发布节点跟进，不再作为业务开工等待项。
