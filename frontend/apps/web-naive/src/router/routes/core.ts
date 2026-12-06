@@ -49,6 +49,11 @@ const coreRoutes: RouteRecordRaw[] = [
     redirect: LOGIN_PATH,
     children: [
       {
+        name: 'SystemLogin', path: 'system-login',
+        component: () => import('#/views/_core/authentication/login.vue'),
+        props: { authMode: 'system' }, meta: { title: '系统登录' },
+      },
+      {
         name: 'Login',
         path: 'login',
         component: () => import('#/views/_core/authentication/login.vue'),

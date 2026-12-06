@@ -1,0 +1,230 @@
+{
+  "date": "2026-11-15",
+  "scope": "S1-01 local business slice; not entire system module or production acceptance",
+  "p0_approval": "用户：P0通过，登录名按建议",
+  "business_rules": [
+    "administrator-created local accounts",
+    "globally unique case-insensitive username",
+    "explicit switch among authorized workshops",
+    "primarily machining/mould workshop"
+  ],
+  "backend": {
+    "command": "bash scripts/stack.sh build -> bash scripts/check.sh backend",
+    "status": "passed",
+    "tests": 31,
+    "suites": [
+      {
+        "name": "com.factory.mes.ArchitectureTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.factory.mes.CredentialRedactionTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.factory.mes.SystemPasswordTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.factory.mes.TechnicalIntegrationTest",
+        "tests": "25",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      }
+    ],
+    "log": ".local/s1-01/stack-build.log",
+    "final_build": "reused unchanged verified backend artifacts; source/tool/output fingerprints checked"
+  },
+  "frontend": {
+    "command": "bash scripts/stack.sh build -> bash scripts/check.sh frontend",
+    "status": "passed",
+    "tests": 47,
+    "unit": 17,
+    "form": 20,
+    "dom": 10,
+    "checks": [
+      "typecheck",
+      "typecheck:form",
+      "OpenAPI generated consistency",
+      "build"
+    ],
+    "log": ".local/s1-01/stack-build-final.log"
+  },
+  "browser": {
+    "command": "MMERP_SYSTEM_URL=http://127.0.0.1:5892/ MMERP_SYSTEM_OUTPUT=.local/s1-01/browser-release node frontend/tests/smoke/system-workflow.mjs",
+    "status": "passed",
+    "uses": "actual built static frontend and actual local Spring application/PostgreSQL/Valkey",
+    "result": {
+      "passed": true,
+      "stage": "complete",
+      "administrator_create_and_authorize": true,
+      "case_insensitive_login_two_workshops_and_reload": true,
+      "desktop_layouts": [
+        {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "document_width": 1920,
+          "pagination_top": 1006,
+          "pagination_bottom": 1067,
+          "card_bottom": 1068,
+          "table_body_bottom": 998.765625
+        },
+        {
+          "viewport": [
+            1440,
+            900
+          ],
+          "document_width": 1440,
+          "pagination_top": 826,
+          "pagination_bottom": 887,
+          "card_bottom": 888,
+          "table_body_bottom": 818.765625
+        },
+        {
+          "viewport": [
+            1366,
+            768
+          ],
+          "document_width": 1366,
+          "pagination_top": 694,
+          "pagination_bottom": 755,
+          "card_bottom": 756,
+          "table_body_bottom": 686.765625
+        }
+      ],
+      "external_requests": 0,
+      "page_errors": 0
+    },
+    "log": ".local/s1-01/release-browser.log",
+    "append_grant_form_verified": true
+  },
+  "p0_regression": {
+    "command": "bash scripts/check.sh e2e",
+    "status": "passed",
+    "default_e2e": 24,
+    "virtual_table": 3,
+    "log": ".local/s1-01/e2e.log"
+  },
+  "database": {
+    "migration": "V4__system_identity_and_workshop_context.sql",
+    "empty_database": "passed in Testcontainers",
+    "upgrade_v3_to_v4": "passed; technical facts preserved; no account seeds",
+    "historical_v1_v3_unchanged": true
+  },
+  "codegraph": {
+    "commands": [
+      "bash scripts/codegraph.sh sync",
+      "python3 scripts/verify-p0-graph.py",
+      "bash scripts/codegraph.sh query /api/system -k route -l 100 -j",
+      "bash scripts/codegraph.sh callers SystemService.createUser -j"
+    ],
+    "technical_routes": 9,
+    "system_routes": 13,
+    "status": "passed",
+    "scope": "CLI static route/direct caller checks; no revalidation of MCP or dynamic DI/SQL/HTTP"
+  },
+  "build": {
+    "command": "bash scripts/stack.sh build",
+    "status": "passed",
+    "source_inputs_match_manifest": true,
+    "verified_artifact_receipts_match": true,
+    "git_commit_at_build": "3e514a8303ea8f9766124e0937dc30365399701c",
+    "git_worktree_dirty_at_build": true,
+    "git_note": "S1-01 changes are uncommitted; this P0 HEAD alone does not identify S1 source",
+    "manifest_sha256": "89d9205c4c6145cfeda4135f7bf31efae616e1ed48e6bcac29595862f8416d93",
+    "migration_sha256": "987d712feab9331d048388c8e8b344ea6dd7ff9c504c601835396ca02e0d506f",
+    "openapi_sha256": "699eb1e775ca1f361a1cccbe547367bb5e47fc02575dcf3916f9cc3d4d276063"
+  },
+  "dependency_license": {
+    "status": "not_rerun",
+    "reason": "Maven/npm dependencies, lockfiles and base image versions unchanged; AGENTS 9.3 scope rule",
+    "historical_record": "docs/security/dependency-review.md",
+    "historical_findings_not_closed": true
+  },
+  "earlier_failures_retained": [
+    ".local/s1-01/backend-targeted-initial.log: secondary StpLogic bean replaced default login namespace; fixed and backend rerun",
+    ".local/s1-01/browser-preview/: first layout measurements checked viewport only; visual review found overlapping footer; fixed and final checks assert body/footer separation"
+  ],
+  "not_implemented": [
+    "role/menu editor",
+    "account disabling and workshop revocation",
+    "password reset",
+    "expired session context cleanup",
+    "material/inventory/approval/manufacturing business commands",
+    "target production environment deployment"
+  ],
+  "not_verified": [
+    "formal identity path cache-failure injection",
+    "future business write transaction versus workshop-switch concurrency"
+  ],
+  "file_changes": {
+    "added": [
+      "backend/src/main/java/com/factory/mes/system/SystemAdministratorInitializer.java",
+      "backend/src/main/java/com/factory/mes/system/SystemConfiguration.java",
+      "backend/src/main/java/com/factory/mes/system/application/SystemService.java",
+      "backend/src/main/java/com/factory/mes/system/controller/SystemController.java",
+      "backend/src/main/java/com/factory/mes/system/domain/PasswordHash.java",
+      "backend/src/main/java/com/factory/mes/system/dto/SystemDtos.java",
+      "backend/src/main/java/com/factory/mes/system/infrastructure/SystemRepository.java",
+      "backend/src/main/resources/db/migration/V4__system_identity_and_workshop_context.sql",
+      "backend/src/test/java/com/factory/mes/SystemPasswordTest.java",
+      "docs/acceptance/system-s1-01-results.json",
+      "docs/acceptance/system-s1-01.md",
+      "docs/api/system-s1-01.md",
+      "docs/database/system-s1-01.md",
+      "docs/deployment/system-local.md",
+      "docs/domain/system.md",
+      "frontend/apps/web-naive/src/api/system.ts",
+      "frontend/apps/web-naive/src/router/routes/modules/system.ts",
+      "frontend/apps/web-naive/src/utils/auth-mode.spec.ts",
+      "frontend/apps/web-naive/src/utils/auth-mode.ts",
+      "frontend/apps/web-naive/src/views/system/index.vue",
+      "frontend/tests/smoke/system-workflow.mjs",
+      "scripts/system-admin.py"
+    ],
+    "modified": [
+      "README.md",
+      "backend/src/main/java/com/factory/mes/MesApplication.java",
+      "backend/src/main/java/com/factory/mes/platform/web/ApiExceptionHandler.java",
+      "backend/src/main/java/com/factory/mes/technical/TechnicalSecurityConfiguration.java",
+      "backend/src/test/java/com/factory/mes/TechnicalIntegrationTest.java",
+      "docs/acceptance/phase-0/acceptance-record.md",
+      "docs/acceptance/phase-0/p0-review-candidate.md",
+      "docs/acceptance/phase-0/technical-validation-checklist.md",
+      "docs/acceptance/phase-0/verification-summary.json",
+      "docs/api/openapi.json",
+      "docs/architecture/development-plan.md",
+      "docs/deployment/environment-baseline.md",
+      "frontend/apps/web-naive/src/api/core/auth.ts",
+      "frontend/apps/web-naive/src/api/core/user.ts",
+      "frontend/apps/web-naive/src/api/generated/schema.ts",
+      "frontend/apps/web-naive/src/router/guard.ts",
+      "frontend/apps/web-naive/src/router/routes/core.ts",
+      "frontend/apps/web-naive/src/router/routes/modules/technical.ts",
+      "frontend/apps/web-naive/src/store/auth.ts",
+      "frontend/apps/web-naive/src/views/_core/authentication/login.vue",
+      "scripts/verify-p0-graph.py"
+    ],
+    "deleted": []
+  },
+  "documentation_checks": {
+    "git_diff_check": "passed",
+    "relative_markdown_links": 96,
+    "broken_links": 0,
+    "changed_json": "valid",
+    "python_scripts": "py_compile passed",
+    "runtime_env_and_password_file": "ignored by Git"
+  }
+}

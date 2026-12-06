@@ -14,6 +14,7 @@ public class MesApplication {
             application.setWebApplicationType(WebApplicationType.NONE);
             application.setAdditionalProfiles("worker");
         }
-        application.run(args);
+        var context=application.run(args);
+        if(context.getEnvironment().getProperty("mes.system.initialize-admin",Boolean.class,false)) context.close();
     }
 }

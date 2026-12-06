@@ -88,3 +88,7 @@ TESTCONTAINERS_RYUK_CONTAINER_IMAGE=ghcr.io/testcontainers/ryuk:0.14.0@sha256:7c
 ## 2026-11-14：源码基线与评审准备
 
 已按负责人给定地址配置本仓库 origin 为 git@github.com:fullmoon-kikyo/mmerp-plan.git，远端 main 可达且原有 MIT LICENSE 历史已保留；沿用既有同账号 GitHub 隐私邮箱，仅设置仓库局部身份。本地源码基线 `fec1729fbdd70e00cce46e2cd838c0fccd99af14`（首次 `4980d7c`），未推送；构建/候选包记录提交与工作区状态。正式内网 CI、目标服务器、NAS、RPO/RTO 仍按既定节点确认，阶段验收尚未签署。
+
+## 2026-11-14：GitHub 同步后状态
+
+按负责人“提交 github”指令，main 的三个开发提交已推送，远端与本地 3e514a8 核对一致。此前各轮“未推送”描述保留当时事实；当前托管平台已确认，内网 CI/正式服务器等仍按既定节点跟进。此处为推送时状态；负责人随后回复“P0通过，登录名按建议”，现已登记本地验收通过并进入 S1-01，未新增 P0 工程专项。

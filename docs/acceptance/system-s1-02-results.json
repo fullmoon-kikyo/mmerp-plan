@@ -1,0 +1,356 @@
+{
+  "date": "2026-11-15",
+  "scope": "S1-02 department/role/settings adapted to existing stack; local acceptance, not entire ERP or production deployment",
+  "authorization": [
+    "用户要求复用若依或成熟ERP底座，可使用多agent",
+    "用户确认部门归属与车间授权独立，单部门、多授权车间"
+  ],
+  "reuse": {
+    "mapping": "docs/reference/system-foundation-reuse.md",
+    "legacy_review": "docs/reference/legacy-system-foundation-review.md",
+    "ruoyi_plus_commit": "835246ebeb7b70ee9b5c9b8dd20c935f736be4d2",
+    "legacy_commit": "eccd06692ff257e487911b5522037adb33bdafb5",
+    "mode": "verified functional/behavior/UI reference adapted to existing stack; no upstream source fragments or runtime packages imported"
+  },
+  "agents": {
+    "legacy_system_review": "independent read-only worktree; actual old modules/constraints assessed",
+    "ruoyi_reuse_review": "independent worktree; official fixed-source rules and mapping",
+    "system_admin_ui": "independent worktree; 5 frontend/smoke files copied and integrated; agent typecheck passed",
+    "root": "backend/migration/contract/tests/integration/business review and full quality checks"
+  },
+  "database": {
+    "migration": "V5__system_administration.sql",
+    "history_v1_v4_unchanged": true,
+    "empty_database": "passed",
+    "upgrade_v3_to_current": "passed; historical technical row preserved",
+    "sha256": "eb348ac82c8cd89ffe6e09390dd242a1f0ae31918a9e9306284d52dcdbb5113e"
+  },
+  "backend": {
+    "command": "bash scripts/stack.sh build -> bash scripts/check.sh backend",
+    "status": "passed",
+    "tests": 37,
+    "suites": [
+      {
+        "name": "com.factory.mes.SystemPasswordTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.factory.mes.CredentialRedactionTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.factory.mes.ArchitectureTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.factory.mes.TechnicalIntegrationTest",
+        "tests": "31",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      }
+    ],
+    "log": ".local/s1-02/stack-build-final.log",
+    "targeted": "6 administration tests passed after fixing missing sortOrder in fixtures",
+    "final_change": "Hoisted actor/permission reads outside batch role-assignment loop; 37 backend tests rerun after change"
+  },
+  "frontend": {
+    "command": "bash scripts/stack.sh build -> bash scripts/check.sh frontend",
+    "status": "passed",
+    "tests": 47,
+    "unit": 17,
+    "form": 20,
+    "dom": 10,
+    "checks": [
+      "application and form typecheck",
+      "OpenAPI consistency",
+      "production build"
+    ],
+    "log": ".local/s1-02/stack-build.log",
+    "final_build": "Unchanged verified source/tool/output fingerprints reused from actual 47-test pass in stack-build.log"
+  },
+  "new_business_browser": {
+    "command": "MMERP_SYSTEM_URL=http://127.0.0.1:5892/ MMERP_SYSTEM_OUTPUT=.local/s1-02/browser-release-final2 node frontend/tests/smoke/system-administration.mjs",
+    "result": {
+      "passed": true,
+      "stage": "complete",
+      "department_parent_and_child": true,
+      "role_and_department_assigned": true,
+      "system_name_consumed_after_reload": true,
+      "delegated_read_without_write_or_workshop_escalation": true,
+      "desktop_layouts": [
+        {
+          "width": 1920,
+          "height": 1080,
+          "document_width": 1920,
+          "footer_bottom": 1067,
+          "footer_top": 1006,
+          "table_bottom": 998.390625
+        },
+        {
+          "width": 1440,
+          "height": 900,
+          "document_width": 1440,
+          "footer_bottom": 887,
+          "footer_top": 826,
+          "table_bottom": 818.390625
+        },
+        {
+          "width": 1366,
+          "height": 768,
+          "document_width": 1366,
+          "footer_bottom": 755,
+          "footer_top": 694,
+          "table_bottom": 686.390625
+        }
+      ],
+      "external_requests": 0,
+      "page_errors": 0,
+      "system_name_restored": true
+    },
+    "log": ".local/s1-02/browser-release-final2.log",
+    "uses": "actual production static frontend + local Java/PG/Valkey"
+  },
+  "s1_01_regression": {
+    "command": "MMERP_SYSTEM_URL=http://127.0.0.1:5892/ MMERP_SYSTEM_OUTPUT=.local/s1-02/s1-01-regression node frontend/tests/smoke/system-workflow.mjs",
+    "result": {
+      "passed": true,
+      "stage": "complete",
+      "administrator_create_and_authorize": true,
+      "case_insensitive_login_two_workshops_and_reload": true,
+      "desktop_layouts": [
+        {
+          "viewport": [
+            1920,
+            1080
+          ],
+          "document_width": 1920,
+          "pagination_top": 1006,
+          "pagination_bottom": 1067,
+          "card_bottom": 1068,
+          "table_body_bottom": 998.765625
+        },
+        {
+          "viewport": [
+            1440,
+            900
+          ],
+          "document_width": 1440,
+          "pagination_top": 826,
+          "pagination_bottom": 887,
+          "card_bottom": 888,
+          "table_body_bottom": 818.765625
+        },
+        {
+          "viewport": [
+            1366,
+            768
+          ],
+          "document_width": 1366,
+          "pagination_top": 694,
+          "pagination_bottom": 755,
+          "card_bottom": 756,
+          "table_body_bottom": 686.765625
+        }
+      ],
+      "external_requests": 0,
+      "page_errors": 0
+    },
+    "log": ".local/s1-02/s1-01-regression.log"
+  },
+  "p0_e2e": {
+    "command": "bash scripts/check.sh e2e",
+    "status": "passed",
+    "initial_default_tests_passed": 24,
+    "initial_table_tests_passed": 3,
+    "initial_aggregate_tool_exit": 143,
+    "initial_log": ".local/s1-02/e2e.log",
+    "final_log": ".local/s1-02/e2e-final.log",
+    "default_tests": 24,
+    "table_tests": 3,
+    "final_returncode": 0,
+    "final_exit_evidence": ".local/s1-02/e2e-exit.json",
+    "isolation_note": "Final wrapper used a separate child process session and captured return code; original tool exit143 is retained separately"
+  },
+  "codegraph": {
+    "commands": [
+      "bash scripts/codegraph.sh sync",
+      "python3 scripts/verify-p0-graph.py",
+      "CLI query /api/system routes and callers AdministrationService.assignRoles"
+    ],
+    "status": "passed",
+    "technical_routes": 9,
+    "formal_system_routes": 31,
+    "scope": "static direct relationships only; no new MCP/dynamic SQL/DI validation"
+  },
+  "build": {
+    "status": "passed",
+    "source_tool_artifact_receipts_match": true,
+    "manifest_sha256": "01c7fdc0c55c6b4cf50e0a16e7a6311d1e4daa90092b0d3434f1f9cb8df4b5a0",
+    "openapi_sha256": "3df7e5a582ff29dc4b70131d984c131b6dff3a2bde55784d8d228d7836d16d94",
+    "git_commit_at_build": "3e514a8303ea8f9766124e0937dc30365399701c",
+    "git_worktree_dirty_at_build": true,
+    "provenance_note": "Uncommitted S1-01 and S1-02 changes are included; HEAD alone is not this source identity; no GitHub push this round"
+  },
+  "dependency_license": {
+    "status": "not_rerun",
+    "reason": "No Maven/npm/lockfile/base-image dependency changes and no imported upstream source fragments; AGENTS scope rule",
+    "historical_record": "docs/security/dependency-review.md",
+    "historical_findings_and_organization_approval_not_closed": true
+  },
+  "earlier_failures_retained": [
+    ".local/s1-02/backend-targeted-initial.log: 2 fixtures omitted required sortOrder; corrected, 6 passed",
+    ".local/s1-02/browser-initial.log: exact department text did not account for hierarchy prefix; selector corrected",
+    ".local/s1-02/browser-release-final.log: table layout assertion ran before tab data loaded; explicit row/footer readiness added",
+    ".local/s1-02/browser-current.log: asynchronous Vxe resize had not settled after two animation frames; final smoke waits for the same non-overlap geometry before asserting"
+  ],
+  "ports": {
+    "temporary_preview_5892": "stopped after business verification",
+    "daily_development": [
+      5888,
+      8080,
+      15432,
+      16379
+    ],
+    "unrelated_services": "unchanged"
+  },
+  "not_implemented": [
+    "dynamic menu designer",
+    "field permissions",
+    "tenant platform",
+    "generic configuration DSL",
+    "account disabling/password reset",
+    "workflow/material/inventory business functionality",
+    "production environment deployment"
+  ],
+  "next": "lightweight workflow transactional slice, then Material golden sample; no further full admin platform prerequisite",
+  "file_changes": {
+    "added": [
+      "backend/src/main/java/com/factory/mes/system/SystemAdministratorInitializer.java",
+      "backend/src/main/java/com/factory/mes/system/SystemConfiguration.java",
+      "backend/src/main/java/com/factory/mes/system/application/AdministrationService.java",
+      "backend/src/main/java/com/factory/mes/system/application/SystemPermissions.java",
+      "backend/src/main/java/com/factory/mes/system/application/SystemService.java",
+      "backend/src/main/java/com/factory/mes/system/controller/AdministrationController.java",
+      "backend/src/main/java/com/factory/mes/system/controller/SystemController.java",
+      "backend/src/main/java/com/factory/mes/system/domain/PasswordHash.java",
+      "backend/src/main/java/com/factory/mes/system/dto/AdministrationDtos.java",
+      "backend/src/main/java/com/factory/mes/system/dto/SystemDtos.java",
+      "backend/src/main/java/com/factory/mes/system/infrastructure/AdministrationRepository.java",
+      "backend/src/main/java/com/factory/mes/system/infrastructure/SystemRepository.java",
+      "backend/src/main/resources/db/migration/V4__system_identity_and_workshop_context.sql",
+      "backend/src/main/resources/db/migration/V5__system_administration.sql",
+      "backend/src/test/java/com/factory/mes/SystemPasswordTest.java",
+      "docs/acceptance/system-s1-01-results.json",
+      "docs/acceptance/system-s1-01.md",
+      "docs/acceptance/system-s1-02-results.json",
+      "docs/acceptance/system-s1-02.md",
+      "docs/adr/ADR-028-system-foundation-reuse.md",
+      "docs/api/system-s1-01.md",
+      "docs/api/system-s1-02.md",
+      "docs/database/system-s1-01.md",
+      "docs/database/system-s1-02.md",
+      "docs/deployment/system-local.md",
+      "docs/domain/system-administration.md",
+      "docs/domain/system.md",
+      "docs/reference/legacy-system-foundation-review.md",
+      "docs/reference/system-foundation-reuse.md",
+      "frontend/apps/web-naive/src/api/system-administration.ts",
+      "frontend/apps/web-naive/src/api/system.ts",
+      "frontend/apps/web-naive/src/router/routes/modules/system-administration.ts",
+      "frontend/apps/web-naive/src/router/routes/modules/system.ts",
+      "frontend/apps/web-naive/src/utils/auth-mode.spec.ts",
+      "frontend/apps/web-naive/src/utils/auth-mode.ts",
+      "frontend/apps/web-naive/src/views/system/administration.vue",
+      "frontend/apps/web-naive/src/views/system/index.vue",
+      "frontend/tests/smoke/system-administration.mjs",
+      "frontend/tests/smoke/system-workflow.mjs",
+      "scripts/system-admin.py"
+    ],
+    "modified": [
+      "AGENTS.md",
+      "README.md",
+      "backend/src/main/java/com/factory/mes/MesApplication.java",
+      "backend/src/main/java/com/factory/mes/platform/web/ApiExceptionHandler.java",
+      "backend/src/main/java/com/factory/mes/technical/TechnicalSecurityConfiguration.java",
+      "backend/src/test/java/com/factory/mes/TechnicalIntegrationTest.java",
+      "docs/acceptance/phase-0/acceptance-record.md",
+      "docs/acceptance/phase-0/p0-review-candidate.md",
+      "docs/acceptance/phase-0/technical-validation-checklist.md",
+      "docs/acceptance/phase-0/verification-summary.json",
+      "docs/api/openapi.json",
+      "docs/architecture/development-plan.md",
+      "docs/deployment/environment-baseline.md",
+      "frontend/apps/web-naive/src/api/core/auth.ts",
+      "frontend/apps/web-naive/src/api/core/user.ts",
+      "frontend/apps/web-naive/src/api/generated/schema.ts",
+      "frontend/apps/web-naive/src/layouts/basic.vue",
+      "frontend/apps/web-naive/src/router/guard.ts",
+      "frontend/apps/web-naive/src/router/routes/core.ts",
+      "frontend/apps/web-naive/src/router/routes/modules/technical.ts",
+      "frontend/apps/web-naive/src/store/auth.ts",
+      "frontend/apps/web-naive/src/views/_core/authentication/login.vue",
+      "scripts/verify-p0-graph.py"
+    ],
+    "deleted": []
+  },
+  "file_list_note": "Includes preserved, uncommitted S1-01 delivery plus this S1-02 work; no deletions",
+  "documentation_checks": {
+    "local_links": 111,
+    "broken_links": 0,
+    "changed_json": "valid",
+    "git_diff_check": "passed",
+    "smoke_node_syntax": "passed"
+  },
+  "final_backend_business_browser": {
+    "command": "MMERP_SYSTEM_OUTPUT=.local/s1-02/browser-current-final node frontend/tests/smoke/system-administration.mjs",
+    "uses": "final rebuilt backend + source-identical development frontend at 5888; production static frontend separately verified above",
+    "result": {
+      "passed": true,
+      "stage": "complete",
+      "department_parent_and_child": true,
+      "role_and_department_assigned": true,
+      "system_name_consumed_after_reload": true,
+      "delegated_read_without_write_or_workshop_escalation": true,
+      "desktop_layouts": [
+        {
+          "width": 1920,
+          "height": 1080,
+          "document_width": 1920,
+          "footer_bottom": 1067,
+          "footer_top": 1006,
+          "table_bottom": 998.390625
+        },
+        {
+          "width": 1440,
+          "height": 900,
+          "document_width": 1440,
+          "footer_bottom": 887,
+          "footer_top": 826,
+          "table_bottom": 818.390625
+        },
+        {
+          "width": 1366,
+          "height": 768,
+          "document_width": 1366,
+          "footer_bottom": 755,
+          "footer_top": 694,
+          "table_bottom": 686.390625
+        }
+      ],
+      "external_requests": 0,
+      "page_errors": 0,
+      "system_name_restored": true
+    },
+    "log": ".local/s1-02/browser-current-final.log"
+  }
+}
